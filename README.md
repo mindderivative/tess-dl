@@ -11,7 +11,7 @@ that keeps everything in the file (comments, layout, positions), reports every m
 > Documentation site: <https://mindderivative.github.io/tess-dl/>. The language is in [`docs/language.md`](docs/language.md), the API in [`docs/api.md`](docs/api.md),
 > the reasons for the choices in [`docs/decisions.md`](docs/decisions.md).
 
-`tess_dl` needs Python 3.14 or later and has no dependencies:
+`tess_dl` needs Python 3.14 or later and has no dependencies. Linux only for now; Windows and macOS are paused until the framework is stable and mature (the code is pure Python and has no platform-specific paths, but only Linux is tested):
 
 ```sh
 pip install tesserae-dl

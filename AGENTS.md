@@ -8,6 +8,7 @@
 - A change to the public API of `tess_dl`, the `tdl-` codes, the corpus format or the language is the maintainer's decision: bring the analysis with pros and cons. Internal work, minor fixes and non-breaking additions: decide and do.
 
 ## Environment
+- Platform: Linux only for now; Windows and macOS are paused until the framework is stable and mature (owner, 2026-12-02). CI and release jobs run on `ubuntu-latest` only.
 - venv `~/Projects/pyDev/pyEnvs/tess-dl` (Python 3.14, no pip). Install: `VIRTUAL_ENV=~/Projects/pyDev/pyEnvs/tess-dl uv pip install -e . --group dev`.
 - Run all checks with `python tools/check.py` (ruff, format check, mypy strict over `src/`, pytest).
 - Docs: MkDocs; `uv pip install --group docs`, then `mkdocs build --strict`. `docs.yml` deploys to Pages on push to `main`.
