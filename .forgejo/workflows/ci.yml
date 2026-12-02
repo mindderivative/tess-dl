@@ -1,0 +1,46 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+env:
+  UV_PYTHON_PREFERENCE: managed
+  NO_MKDOCS_2_WARNING: "1"
+defaults:
+  run:
+    shell: bash
+jobs:
+  ci:
+    name: Test, lint, package, docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install uv
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: uv sync --python 3.14
+      - run: uv run pytest
+      - run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy
+      - name: Wheel imports in a clean environment
+        run: |
+          uv build --out-dir dist
+          uv venv --python 3.14 /tmp/smoke
+          uv pip install --python /tmp/smoke/bin/python dist/*.whl
+          cd /tmp && /tmp/smoke/bin/python -I -c "
+          import sys
+          before = set(sys.modules)
+          import tess_dl
+          new = {m.split('.')[0] for m in set(sys.modules) - before}
+          assert not new - set(sys.stdlib_module_names) - {'tess_dl'}, new
+          print(tess_dl.__version__, tess_dl.LANGUAGE_VERSION)
+          text = '---\nTDL: 0.2\nName: T\n---\nShell { }\n'
+          assert tess_dl.dumps(tess_dl.loads(text)) == text
+          "
+      - run: uv run --python 3.14 --only-group docs mkdocs build --strict
