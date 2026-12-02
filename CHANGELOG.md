@@ -4,6 +4,10 @@ All notable changes to the package. Versions follow [Semantic Versioning](https:
 1.0 a minor version may break the API. The language version is separate and is 0.1 up to package 0.1.1 and 0.2 from package 0.2.0
 here (`docs/versioning.md`).
 
+## Unreleased
+
+- Linux only for now; Windows and macOS are paused until the framework is stable and mature. CI already ran on Linux only; the package classifier now says `POSIX :: Linux`. No code change.
+
 ## 0.2.0
 
 ### Breaking: language 0.2 (G38)
