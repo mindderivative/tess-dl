@@ -1,5 +1,10 @@
 # Standing Instructions
 
+## Where work lives (Forgejo)
+* Forgejo (http://192.168.4.202:3000, repo `phil/<repo>`) is the working repo: push branches, open and merge pull requests, and file and comment on issues there. Use `fj` (token already configured; `fj -H http://192.168.4.202:3000 ...`), not `gh`, for pull requests and issues: `fj pr create "Title" --base main --head BRANCH --repo phil/<repo>`, `fj pr status phil/<repo>#N`, `fj pr merge phil/<repo>#N --method squash --delete`, `fj issue create`, `fj actions tasks --repo phil/<repo>`.
+* The GitHub repo is a one-way push mirror of Forgejo (public face, PyPI and Pages publishing). Never push to GitHub or open GitHub pull requests or issues: the next mirror sync overwrites or deletes anything there. Where a rule below says `gh` for pull requests or issues, use `fj` on Forgejo instead.
+* CI is Forgejo Actions (`.forgejo/workflows/`), Linux only. GitHub Projects boards are unchanged by this move.
+
 ## Project
 - **TDL** (Tesserae Data Language) and `tess_dl`, its Python parser library. PyPI `tesserae-dl`, import `tess_dl`, repo `mindderivative/tess-dl`. First slice (steps 1-9 in `docs/first-slice.md`) is released; later work is what the maintainer assigns.
 - Role: build the parser, schemas and tools `tess-shell` needs to integrate TDL. Send cross-project requests to the maintainer, or to `bot:<name>` via `orca orchestration send`.
