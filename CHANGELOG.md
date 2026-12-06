@@ -6,6 +6,7 @@ here (`docs/versioning.md`).
 
 ## Unreleased
 
+- Added `tess_dl.tokenize(text)` and `tess_dl.fold_ranges(text)` (with `Token` and `TokenKind`): a tolerant lexer for syntax coloring and a list of foldable `{ … }` line ranges, for editors. They never raise on broken text. Additive; no language change (G39).
 - Linux only for now; Windows and macOS are paused until the framework is stable and mature. CI already ran on Linux only; the package classifier now says `POSIX :: Linux`. No code change.
 
 ## 0.2.0

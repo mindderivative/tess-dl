@@ -139,6 +139,38 @@ Every edit keeps comments, blank lines, indentation and the order of everything 
 
 Both are idempotent: formatting a result again changes nothing. The result is reread and must have the same content (`canonical()`) and the same comments as the input; if it would not, `ValueError` is raised and nothing is returned. Node positions change, but the entries and their index paths do not: `format` never adds, removes or reorders an entry. Formatting a tree built in code is not in this release (open question 3).
 
+### Coloring and Folding
+
+For an editor (tess-ui's config app) that colors TDL and folds blocks on every keystroke. Neither call builds a tree or checks anything: they read any text, valid or not, and never raise (G39).
+
+| Call | Does |
+|---|---|
+| `tess_dl.tokenize(text)` | A list of `Token(kind, line, start_col, end_col, text)` in source order |
+| `tess_dl.fold_ranges(text)` | A list of `(start_line, end_line)`, one for every `{ … }` that spans lines |
+
+A token is on one line. `line` and `start_col` are 1-based as in `Origin`; `end_col` is the column after the last character, so `line_text[start_col - 1 : end_col - 1] == text`. Columns count characters; a byte-order mark and a line's `\r` are not counted. Whitespace has no token. `kind` is a `tess_dl.TokenKind`, a `StrEnum`: `token.kind == "key"` works.
+
+| Kind | What it is |
+|---|---|
+| `block_name` | The head word of a block: `Shell`, `Monitor`, `Children` |
+| `key` | The word before `:`, in a block or in the metadata |
+| `keyword` | `If`, `Else`, `For`, and `In` and `Key` inside a `For` head |
+| `string` | `"…"` or `'…'`, quotes included |
+| `number` | `16`, `-4`, `0.9`, `50%` |
+| `constant` | `true`, `false`, `null` and ALL_CAPS words (`TOP`, `EXPAND`) |
+| `identifier` | Any other single name: `Top_Bar`, a `For` variable |
+| `text` | Other unquoted text: `Hello world`, `DP-1`, `16px`, the text around a slot |
+| `function` | The name of a call: `rgba` in `rgba(0 0 0 0.5)` |
+| `comment` | From `#` to the end of the line |
+| `punctuation` | `{ } [ ] ( ) : ,` and the `---` lines of the metadata |
+| `slot_delimiter` | `<|` and `|>` |
+| `slot_text` | What lies between them, as one token: it is TEL's, so no TEL token is made |
+| `error` | Text that cannot be right where it stands: an unclosed string or slot, a `#fff` without quotes, a stray `}` or `{`, text after a value, a `,` in a call |
+
+A kind is a hint for color, not the language's typing: a metadata `TDL: 0.2` is a `number` here although TDL calls every metadata value a word, and `TOP` is a `constant` because of its shape, whatever the schema makes of it. For the errors the language reports (and their codes), use `parse`; `tokenize` has no code or message. A file that `parse` accepts has no `error` token, and its `block_name` and `key` tokens are exactly the block types and property keys of its tree, in order (both are tests).
+
+`fold_ranges` lines are 1-based. `start_line` holds the `{` (and so the head, such as `Monitor {` or `If <| c |> {`) and `end_line` holds the matching `}`. A `} Else {` line ends one range and starts the next. A block on one line gives no range; an unclosed `{` and a stray `}` give none either. The list is sorted by start line, the outer range first when two start on one line. Braces inside strings, slots and comments are not counted.
+
 ### Plain Data View
 
 `document.to_data()` and `block.to_data()` return plain dicts, lists and strings, with no comments or positions, for tools and tests that only need the content. The shape is the library's first-slice decision. The tree is the main API; this is a convenience.

@@ -10,6 +10,7 @@ from ._format import format_block
 from ._format import format_document as format
 from ._io import dump, dumps, load
 from ._parser import LANGUAGE_VERSION, loads, parse
+from ._tokens import Token, TokenKind, fold_ranges, tokenize
 from .errors import TDLError, TDLSyntaxError
 from .limits import Limits
 from .origin import Origin
@@ -58,14 +59,18 @@ __all__ = [
     "TDLError",
     "TDLSyntaxError",
     "Template",
+    "Token",
+    "TokenKind",
     "Value",
     "Word",
     "__version__",
     "dump",
     "dumps",
+    "fold_ranges",
     "format",
     "format_block",
     "load",
     "loads",
     "parse",
+    "tokenize",
 ]
