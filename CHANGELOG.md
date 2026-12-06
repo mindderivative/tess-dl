@@ -4,7 +4,7 @@ All notable changes to the package. Versions follow [Semantic Versioning](https:
 1.0 a minor version may break the API. The language version is separate and is 0.1 up to package 0.1.1 and 0.2 from package 0.2.0
 here (`docs/versioning.md`).
 
-## Unreleased
+## 0.2.1
 
 - Added `tess_dl.tokenize(text)` and `tess_dl.fold_ranges(text)` (with `Token` and `TokenKind`): a tolerant lexer for syntax coloring and a list of foldable `{ … }` line ranges, for editors. They never raise on broken text. Additive; no language change (G39).
 - Linux only for now; Windows and macOS are paused until the framework is stable and mature. CI already ran on Linux only; the package classifier now says `POSIX :: Linux`. No code change.
