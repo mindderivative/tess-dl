@@ -8,9 +8,9 @@ value after `Key:`, is expected.
 
 from dataclasses import dataclass
 
-from .. import Token, TokenKind, tokenize
+from .. import Token, TokenKind
 from .schema import BlockInfo, KeyInfo, Schema
-from .service import Position, Range, _lines, _utf16
+from .service import Position, Range, _lines, _utf16, tokens_of
 
 # Kinds of an item, for the editor's icon.
 KEY = "key"
@@ -79,7 +79,7 @@ def _context(text: str, line: int, character: int) -> _Context:
     head: str | None = None
     previous: list[Token] = []  # the tokens before the cursor on its line
     current: Token | None = None
-    for token in tokenize(text):
+    for token in tokens_of(text):
         if token.line > ln or (token.line == ln and token.start_col - 1 >= col):
             break
         inside = token.line == ln and token.start_col - 1 < col <= token.end_col - 1

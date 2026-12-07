@@ -6,6 +6,7 @@ here (`docs/versioning.md`).
 
 ## Unreleased
 
+- Language server robustness and speed: a schema export of an unexpected shape is refused with `ValueError` (never `AttributeError`/`TypeError`), and a failing completion or hover request is logged and answered empty instead of stopping the server; the tokens of the last four texts are kept, so the diagnostics, outline, folds and completion of one edit tokenize it once, and a file is not tokenized at all for slot checks when `tess_el` is absent.
 - Theme tokens in the language service: from the shell's export, completion offers `$color.surface` and the other tokens of the groups a key takes, and hover on a token gives its default and documentation.
 - `benchmarks/bench.py` also times what an editor runs per keystroke (`tokenize`, `fold_ranges` and the language service on 100 KB to 400 KB files) and flags super-linear growth; the `Benchmark` workflow (started by hand, never part of a pull request) prints the report in its log.
 - Completion and hover reach the editor: the language server answers `completion` and `hover`, finding the schema by the project's convention (views use `.tesserae/tess-ui-widget-schema.json`) or the setting `tdl.schemas` (`--root`, `--schema GLOB=FILE`); the shell's blocks follow its real rule (`Shell`, `Stylesheet`, ... write inner blocks directly, the others in `Children { }`).

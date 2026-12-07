@@ -13,10 +13,19 @@ converted here, and only here.
 
 import importlib
 from dataclasses import dataclass, field
+from functools import lru_cache
 from types import ModuleType
 
 from .. import TDLError, Token, TokenKind, fold_ranges, loads, parse, tokenize
 from .. import format as format_document
+
+
+@lru_cache(maxsize=4)
+def tokens_of(text: str) -> tuple[Token, ...]:
+    """The tokens of `text`, kept for the last few texts: one edit makes the editor ask for the
+    diagnostics, the outline and the folds of the same text, and completion for it too."""
+    return tuple(tokenize(text))
+
 
 SOURCE = "tess_dl"
 
@@ -127,11 +136,12 @@ def _tel() -> ModuleType | None:
     return _tel_module if isinstance(_tel_module, ModuleType) else None
 
 
-def _expression_diagnostics(lines: list[str], tokens: list[Token]) -> list[Diagnostic]:
+def _expression_diagnostics(lines: list[str], text: str) -> list[Diagnostic]:
     """What `tess_el.analyze` finds in each slot, placed in the file. Empty without `tess_el`."""
     tel = _tel()
     if tel is None:
-        return []
+        return []  # without tess_el nothing is tokenized for this
+    tokens = tokens_of(text)
     found: list[Diagnostic] = []
     for token in tokens:
         if token.kind != TokenKind.SLOT_TEXT:
@@ -187,7 +197,7 @@ def diagnostics(text: str, path: str | None = None) -> list[Diagnostic]:
                 related=related,
             )
         )
-    found += _expression_diagnostics(lines, tokenize(text))
+    found += _expression_diagnostics(lines, text)
     return found
 
 
@@ -213,7 +223,7 @@ def document_symbols(text: str) -> list[Symbol]:
     its detail. Built from the tokens, so it exists for broken text too; a block that is never
     closed ends where the text ends."""
     lines = _lines(text)
-    tokens = tokenize(text)
+    tokens = tokens_of(text)
     roots: list[Symbol] = []
     stack: list[_Open] = []
     head: Token | None = None  # the block word or keyword waiting for its `{`
@@ -310,7 +320,7 @@ def slot_before_cursor(text: str, line: int, character: int) -> str | None:
     lines = _lines(text)
     if not 0 <= line < len(lines):
         return None
-    for token in tokenize(text):
+    for token in tokens_of(text):
         if token.kind != TokenKind.SLOT_TEXT or token.line - 1 != line:
             continue
         row = lines[line]

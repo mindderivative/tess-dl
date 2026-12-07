@@ -150,6 +150,12 @@ def _item(item: completion.Completion) -> types.CompletionItem:
     )
 
 
+def _log_failure(what: str, error: Exception) -> None:
+    server.window_log_message(
+        types.LogMessageParams(type=types.MessageType.Error, message=f"{what} failed: {error!r}")
+    )
+
+
 @server.feature(
     types.TEXT_DOCUMENT_COMPLETION, types.CompletionOptions(trigger_characters=[":", " "])
 )
@@ -157,11 +163,12 @@ def completion_request(ls: LanguageServer, params: types.CompletionParams) -> ty
     uri = params.text_document.uri
     found = _schema_for(uri)
     position = params.position
-    items = (
-        []
-        if found is None
-        else completion.completions(_text(uri), position.line, position.character, found)
-    )
+    items: list[completion.Completion] = []
+    if found is not None:
+        try:
+            items = completion.completions(_text(uri), position.line, position.character, found)
+        except Exception as error:  # a schema of an unexpected shape must not stop the server
+            _log_failure("completion", error)
     return types.CompletionList(is_incomplete=False, items=[_item(i) for i in items])
 
 
@@ -172,7 +179,11 @@ def hover_request(ls: LanguageServer, params: types.HoverParams) -> types.Hover 
     if found is None:
         return None
     position = params.position
-    result = completion.hover(_text(uri), position.line, position.character, found)
+    try:
+        result = completion.hover(_text(uri), position.line, position.character, found)
+    except Exception as error:  # a schema of an unexpected shape must not stop the server
+        _log_failure("hover", error)
+        return None
     if result is None:
         return None
     return types.Hover(

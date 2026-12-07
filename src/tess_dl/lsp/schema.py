@@ -271,11 +271,18 @@ def from_ui_widget_schema(data: Mapping[str, Any]) -> Schema:
 
 
 def from_data(data: Mapping[str, Any]) -> Schema:
-    """The schema an export describes, told apart by its content (never by guessing a name)."""
-    if "schema_version" in data and ("roots" in data or "blocks" in data):
-        return from_shell_export(data)
-    if "allOf" in data and "definitions" in data:
-        return from_ui_widget_schema(data)
+    """The schema an export describes, told apart by its content (never by guessing a name).
+
+    Raises `ValueError` for anything it cannot read, a damaged or too different export included:
+    the file is written by another program and the language server must not fall over on it.
+    """
+    try:
+        if "schema_version" in data and ("roots" in data or "blocks" in data):
+            return from_shell_export(data)
+        if "allOf" in data and "definitions" in data:
+            return from_ui_widget_schema(data)
+    except (AttributeError, TypeError, KeyError, IndexError) as error:
+        raise ValueError(f"the export is not shaped as expected ({error!r})") from error
     raise ValueError("not a schema export this language server reads")
 
 
