@@ -214,6 +214,11 @@ def test_a_kind_equals_its_string():
     assert tokenize("---\n---\n")[0].kind == "punctuation"
 
 
+def test_a_list_inside_a_call_may_hold_commas_but_a_call_may_not():
+    assert [k for k, _ in body("S { A: f([1, 2]) }") if k == "error"] == []
+    assert [t for k, t in body("S { A: f(1, 2) }") if k == "error"] == [","]
+
+
 # ---- broken text: tokens and error tokens, never an exception
 
 

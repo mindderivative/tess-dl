@@ -4,6 +4,11 @@ All notable changes to the package. Versions follow [Semantic Versioning](https:
 1.0 a minor version may break the API. The language version is separate and is 0.1 up to package 0.1.1 and 0.2 from package 0.2.0
 here (`docs/versioning.md`).
 
+## Unreleased
+
+- Added a VS Code extension under `editors/vscode/`: syntax highlighting for `.tdl` files from a generated TextMate grammar that is tested against `tess_dl.tokenize` (the `.vsix` is built in CI and published only as a dev package to the Forgejo registry). `tokenize` now allows a `,` inside a list that is an argument of a call (`f([1, 2])` was wrongly an `error` token).
+- Added the `Dev publish` workflow (dev versions of the package on the current minor line to the Forgejo registry).
+
 ## 0.2.1
 
 - Added `tess_dl.tokenize(text)` and `tess_dl.fold_ranges(text)` (with `Token` and `TokenKind`): a tolerant lexer for syntax coloring and a list of foldable `{ … }` line ranges, for editors. They never raise on broken text. Additive; no language change (G39).

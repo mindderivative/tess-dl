@@ -351,6 +351,7 @@ class _Scanner:
         self.emit(TokenKind.FUNCTION, head.start(), head.end() - 1)
         self.emit(TokenKind.PUNCTUATION, head.end() - 1, head.end())
         depth = 1
+        lists = 0  # open `[` of lists inside this call: a `,` is allowed there
         pos = head.end()
         while depth:
             pos = _skip(line, pos)
@@ -365,6 +366,7 @@ class _Scanner:
                 pos = self.string(pos)
             elif char == "[" or char == "]":
                 self.emit(TokenKind.PUNCTUATION, pos, pos + 1)
+                lists = lists + 1 if char == "[" else max(0, lists - 1)
                 pos += 1
             elif char == "<" and line.startswith("<|", pos):
                 pos = self.slot(pos)
@@ -376,6 +378,9 @@ class _Scanner:
                 stop = run.end() if run else pos + 1
                 self.emit(TokenKind.ERROR, pos, stop)
                 pos = stop
+            elif char == "," and lists:
+                self.emit(TokenKind.PUNCTUATION, pos, pos + 1)
+                pos += 1
             elif char == "," or char == "{":
                 self.emit(TokenKind.ERROR, pos, pos + 1)
                 pos += 1

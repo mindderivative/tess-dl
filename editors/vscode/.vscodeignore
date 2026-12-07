@@ -1,0 +1,6 @@
+node_modules/**
+test/**
+tools/**
+scope-map.json
+package-lock.json
+*.vsix

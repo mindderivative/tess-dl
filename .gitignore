@@ -18,3 +18,8 @@ site/
 
 # Per-machine MCP server config
 .mcp.json
+
+# VS Code extension build output
+editors/vscode/node_modules/
+editors/vscode/package-lock.json
+*.vsix

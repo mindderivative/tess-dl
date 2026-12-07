@@ -1,0 +1,104 @@
+name: VS Code extension
+# The TDL extension (editors/vscode): the grammar is checked against tess_dl.tokenize with
+# vscode-textmate and the .vsix is built and kept as an artifact. Started by hand with a dev
+# version (Actions > VS Code extension > Run workflow, version X.Y.Z.devN on the current minor
+# line) it also publishes the .vsix to the Forgejo generic package registry (tesserae/tdl-vscode).
+# Never a release: nothing is tagged and nothing goes to the Marketplace.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "editors/**"
+      - "src/tess_dl/_tokens.py"
+      - "tests/corpus/**"
+      - ".forgejo/workflows/vscode.yml"
+  pull_request:
+    paths:
+      - "editors/**"
+      - "src/tess_dl/_tokens.py"
+      - "tests/corpus/**"
+      - ".forgejo/workflows/vscode.yml"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Dev version X.Y.Z.devN on the current minor line (e.g. 0.2.2.dev1); empty = build only"
+        required: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_PYTHON_PREFERENCE: managed
+defaults:
+  run:
+    shell: bash -eo pipefail {0}
+
+jobs:
+  vsix:
+    name: Grammar drift test and .vsix
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check the dev version and set it in package.json (not committed)
+        if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+        env:
+          WANTED: ${{ inputs.version }}
+          REF: ${{ github.ref }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys, tomllib
+          wanted, ref = os.environ["WANTED"], os.environ["REF"]
+          if not ref.startswith("refs/heads/"):
+              sys.exit(f"refused: ref {ref!r} is not a branch (dev versions are built from branches)")
+          current = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
+          line = ".".join(current.split(".")[:2])
+          match = re.fullmatch(re.escape(line) + r"\.(\d+)\.dev(\d+)", wanted)
+          if not match:
+              sys.exit(f"refused: {wanted!r} must be {line}.<patch>.dev<N> (pyproject is on {current})")
+          path = "editors/vscode/package.json"
+          data = json.load(open(path))
+          data["version"] = f"{line}.{match[1]}-dev.{match[2]}"
+          json.dump(data, open(path, "w"), indent=2)
+          print(f"extension version {data['version']} for {wanted}")
+          PY
+      - name: Install uv and Node
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          if ! command -v npm >/dev/null; then
+            apt-get update -qq && apt-get install -y -qq nodejs npm
+          fi
+          node --version
+      - name: The grammar file is what its builder makes
+        run: python3 editors/vscode/tools/build_grammar.py --check
+      - name: Dump what tess_dl reads
+        run: uv run --python 3.14 python editors/vscode/tools/dump_tokens.py > "$RUNNER_TEMP/tokens.json"
+      - name: Install the Node tools
+        working-directory: editors/vscode
+        run: npm install --no-audit --no-fund
+      - name: The grammar and tess_dl.tokenize agree (vscode-textmate)
+        working-directory: editors/vscode
+        run: node test/drift.js "$RUNNER_TEMP/tokens.json"
+      - name: Package the .vsix
+        working-directory: editors/vscode
+        run: |
+          npx vsce package --no-dependencies --allow-missing-repository --out tesserae-tdl.vsix
+          unzip -l tesserae-tdl.vsix
+      - uses: actions/upload-artifact@v3
+        with:
+          name: tesserae-tdl-vsix
+          path: editors/vscode/tesserae-tdl.vsix
+      - name: Publish the .vsix to the Forgejo generic package registry
+        if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+        env:
+          WANTED: ${{ inputs.version }}
+          REGISTRY_USER: ${{ secrets.PYPI_PUBLISH_USER }}
+          REGISTRY_TOKEN: ${{ secrets.PYPI_PUBLISH_TOKEN }}
+        run: |
+          url="http://192.168.4.202:3000/api/packages/tesserae/generic/tdl-vscode/$WANTED/tdl-$WANTED.vsix"
+          curl --fail-with-body -sS -u "$REGISTRY_USER:$REGISTRY_TOKEN" --upload-file editors/vscode/tesserae-tdl.vsix "$url"
+          echo "published $url"

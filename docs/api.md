@@ -171,6 +171,8 @@ A kind is a hint for color, not the language's typing: a metadata `TDL: 0.2` is 
 
 `fold_ranges` lines are 1-based. `start_line` holds the `{` (and so the head, such as `Monitor {` or `If <| c |> {`) and `end_line` holds the matching `}`. A `} Else {` line ends one range and starts the next. A block on one line gives no range; an unclosed `{` and a stray `}` give none either. The list is sorted by start line, the outer range first when two start on one line. Braces inside strings, slots and comments are not counted.
 
+**VS Code.** `editors/vscode/` holds a VS Code extension with a TextMate grammar for `.tdl` files. A test colors every valid corpus file with the grammar and with `tokenize` and requires the same scope for every token (`editors/vscode/scope-map.json` says which scope each kind gets), so the two cannot drift apart. A slot is an embedding point for the TEL grammar (`source.tel`, tess-el's). See `editors/vscode/README.md`.
+
 ### Plain Data View
 
 `document.to_data()` and `block.to_data()` return plain dicts, lists and strings, with no comments or positions, for tools and tests that only need the content. The shape is the library's first-slice decision. The tree is the main API; this is a convenience.

@@ -1,0 +1,497 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "TDL (Tesserae Data Language)",
+  "scopeName": "source.tdl",
+  "fileTypes": [
+    "tdl"
+  ],
+  "patterns": [
+    {
+      "include": "#metadata"
+    },
+    {
+      "include": "#entries"
+    },
+    {
+      "match": "\\}",
+      "name": "invalid.illegal.stray-close.tdl"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "match": "#[^\\n]*",
+      "name": "comment.line.number-sign.tdl"
+    },
+    "comma": {
+      "match": ",",
+      "name": "punctuation.separator.comma.tdl"
+    },
+    "comment-in-call": {
+      "match": "#(?=[ \\t]|$)[^\\n]*",
+      "name": "comment.line.number-sign.tdl"
+    },
+    "bare-hash-start": {
+      "match": "\\G#(?![ \\t]|$)[^ \\t,}\\n]*",
+      "name": "invalid.illegal.bare-hash.tdl"
+    },
+    "bare-hash-in-list": {
+      "match": "#(?![ \\t]|$)[^ \\t,}\\]\\n]*",
+      "name": "invalid.illegal.bare-hash.tdl"
+    },
+    "bare-hash-in-call": {
+      "match": "#(?![ \\t]|$)[^ \\t,)\\n]*",
+      "name": "invalid.illegal.bare-hash.tdl"
+    },
+    "string-double": {
+      "patterns": [
+        {
+          "match": "\"(?:[^\"\\\\\\n]|\\\\.)*\"",
+          "name": "string.quoted.double.tdl"
+        },
+        {
+          "match": "\"[^\\n]*",
+          "name": "invalid.illegal.unclosed-string.tdl"
+        }
+      ]
+    },
+    "string-single": {
+      "patterns": [
+        {
+          "match": "'(?:[^'\\\\\\n]|\\\\.)*'",
+          "name": "string.quoted.single.tdl"
+        },
+        {
+          "match": "'[^\\n]*",
+          "name": "invalid.illegal.unclosed-string.tdl"
+        }
+      ]
+    },
+    "slot": {
+      "name": "meta.slot.tdl",
+      "begin": "(<\\|)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.section.embedded.begin.tdl"
+        }
+      },
+      "end": "(\\|>)|$",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.section.embedded.end.tdl"
+        }
+      },
+      "contentName": "meta.embedded.expression.tdl",
+      "applyEndPatternLast": 1,
+      "patterns": [
+        {
+          "include": "source.tel"
+        },
+        {
+          "match": "\"(?:[^\"\\\\\\n]|\\\\.)*\""
+        },
+        {
+          "match": "'(?:[^'\\\\\\n]|\\\\.)*'"
+        }
+      ]
+    },
+    "call-list": {
+      "name": "meta.list.tdl",
+      "begin": "\\[",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.brackets.begin.tdl"
+        }
+      },
+      "end": "(\\])|$",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.section.brackets.end.tdl"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment-in-call"
+        },
+        {
+          "include": "#bare-hash-in-call"
+        },
+        {
+          "include": "#string-double"
+        },
+        {
+          "include": "#string-single"
+        },
+        {
+          "include": "#slot"
+        },
+        {
+          "include": "#comma"
+        },
+        {
+          "match": "\\{",
+          "name": "invalid.illegal.in-call.tdl"
+        },
+        {
+          "include": "#call-list"
+        },
+        {
+          "include": "#call"
+        },
+        {
+          "match": "(?:-?[0-9]+(?:\\.[0-9]+)?|[0-9]+%)(?=[ \\t,)(\\[\\]{#\\\"'<]|$)",
+          "name": "constant.numeric.tdl"
+        },
+        {
+          "match": "(?:true|false|null|[A-Z][A-Z0-9_]*)(?=[ \\t,)(\\[\\]{#\\\"'<]|$)",
+          "name": "constant.language.tdl"
+        },
+        {
+          "match": "[A-Za-z][A-Za-z0-9_]*(?=[ \\t,)(\\[\\]{#\\\"'<]|$)",
+          "name": "meta.identifier.tdl"
+        },
+        {
+          "match": "[^ \\t,)(\\[\\]{#\\\"'<]+|<(?!\\|)",
+          "name": "meta.text.tdl"
+        }
+      ]
+    },
+    "list": {
+      "name": "meta.list.tdl",
+      "begin": "\\[",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.brackets.begin.tdl"
+        }
+      },
+      "end": "(\\])|(?=\\})",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.section.brackets.end.tdl"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comma"
+        },
+        {
+          "include": "#bare-hash-in-list"
+        },
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#string-double"
+        },
+        {
+          "include": "#string-single"
+        },
+        {
+          "include": "#slot"
+        },
+        {
+          "include": "#list"
+        },
+        {
+          "include": "#call"
+        },
+        {
+          "match": "(?:-?[0-9]+(?:\\.[0-9]+)?|[0-9]+%)(?=[ \\t]*(?:[,}\\]]|$)|[ \\t]+#)",
+          "name": "constant.numeric.tdl"
+        },
+        {
+          "match": "(?:true|false|null|[A-Z][A-Z0-9_]*)(?=[ \\t]*(?:[,}\\]]|$)|[ \\t]+#)",
+          "name": "constant.language.tdl"
+        },
+        {
+          "match": "[A-Za-z][A-Za-z0-9_]*(?=[ \\t]*(?:[,}\\]]|$)|[ \\t]+#)",
+          "name": "meta.identifier.tdl"
+        },
+        {
+          "match": "\\{",
+          "name": "invalid.illegal.brace-in-value.tdl"
+        },
+        {
+          "match": "[^ \\t,{}\\]\\n](?:[^,{}\\]<\\n]|<(?!\\|))*?(?=[ \\t]+#|[ \\t]*(?:[{,}\\]]|<\\||$))",
+          "name": "meta.text.tdl"
+        }
+      ]
+    },
+    "call": {
+      "name": "meta.call.tdl",
+      "begin": "([A-Za-z][A-Za-z0-9_]*)(\\()",
+      "beginCaptures": {
+        "1": {
+          "name": "meta.function-call.tdl"
+        },
+        "2": {
+          "name": "punctuation.section.parens.begin.tdl"
+        }
+      },
+      "end": "(\\))|$",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.section.parens.end.tdl"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment-in-call"
+        },
+        {
+          "include": "#bare-hash-in-call"
+        },
+        {
+          "include": "#string-double"
+        },
+        {
+          "include": "#string-single"
+        },
+        {
+          "include": "#slot"
+        },
+        {
+          "match": ",",
+          "name": "invalid.illegal.in-call.tdl"
+        },
+        {
+          "match": "\\{",
+          "name": "invalid.illegal.in-call.tdl"
+        },
+        {
+          "include": "#call-list"
+        },
+        {
+          "include": "#call"
+        },
+        {
+          "match": "(?:-?[0-9]+(?:\\.[0-9]+)?|[0-9]+%)(?=[ \\t,)(\\[\\]{#\\\"'<]|$)",
+          "name": "constant.numeric.tdl"
+        },
+        {
+          "match": "(?:true|false|null|[A-Z][A-Z0-9_]*)(?=[ \\t,)(\\[\\]{#\\\"'<]|$)",
+          "name": "constant.language.tdl"
+        },
+        {
+          "match": "[A-Za-z][A-Za-z0-9_]*(?=[ \\t,)(\\[\\]{#\\\"'<]|$)",
+          "name": "meta.identifier.tdl"
+        },
+        {
+          "match": "[^ \\t,)(\\[\\]{#\\\"'<]+|<(?!\\|)",
+          "name": "meta.text.tdl"
+        }
+      ]
+    },
+    "property": {
+      "name": "meta.property.tdl",
+      "begin": "(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9_]*)[ \\t]*(:)[ \\t]*",
+      "beginCaptures": {
+        "1": {
+          "name": "support.type.property-name.tdl"
+        },
+        "2": {
+          "name": "punctuation.separator.key-value.tdl"
+        }
+      },
+      "end": "(?=[ \\t]*[,}])|(?=[ \\t]+#)|$",
+      "patterns": [
+        {
+          "include": "#bare-hash-start"
+        },
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#string-double"
+        },
+        {
+          "include": "#string-single"
+        },
+        {
+          "include": "#slot"
+        },
+        {
+          "include": "#list"
+        },
+        {
+          "include": "#call"
+        },
+        {
+          "match": "(?:-?[0-9]+(?:\\.[0-9]+)?|[0-9]+%)(?=[ \\t]*(?:[,}]|$)|[ \\t]+#)",
+          "name": "constant.numeric.tdl"
+        },
+        {
+          "match": "(?:true|false|null|[A-Z][A-Z0-9_]*)(?=[ \\t]*(?:[,}]|$)|[ \\t]+#)",
+          "name": "constant.language.tdl"
+        },
+        {
+          "match": "[A-Za-z][A-Za-z0-9_]*(?=[ \\t]*(?:[,}]|$)|[ \\t]+#)",
+          "name": "meta.identifier.tdl"
+        },
+        {
+          "match": "\\{",
+          "name": "invalid.illegal.brace-in-value.tdl"
+        },
+        {
+          "match": "[^ \\t,{}\\n](?:[^,{}<\\n]|<(?!\\|))*?(?=[ \\t]+#|[ \\t]*(?:[{,}]|<\\||$))",
+          "name": "meta.text.tdl"
+        }
+      ]
+    },
+    "header": {
+      "name": "meta.header.tdl",
+      "begin": "(?<![A-Za-z0-9_])(If|For|Else)(?![A-Za-z0-9_])",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.tdl"
+        }
+      },
+      "end": "(?=\\{)|$",
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#slot"
+        },
+        {
+          "include": "#comma"
+        },
+        {
+          "match": "(?<![A-Za-z0-9_])(In|Key)(?![A-Za-z0-9_])",
+          "name": "keyword.control.tdl"
+        },
+        {
+          "match": "[A-Za-z][A-Za-z0-9_]*",
+          "name": "meta.identifier.tdl"
+        }
+      ]
+    },
+    "block": {
+      "name": "meta.block.tdl",
+      "begin": "\\{",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.block.begin.tdl"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.tdl"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#entries"
+        }
+      ]
+    },
+    "entries": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#comma"
+        },
+        {
+          "include": "#header"
+        },
+        {
+          "include": "#property"
+        },
+        {
+          "match": "(?<![A-Za-z0-9_])[A-Za-z][A-Za-z0-9_]*(?=[ \\t]*\\{)",
+          "name": "entity.name.type.block.tdl"
+        },
+        {
+          "include": "#block"
+        },
+        {
+          "include": "#slot"
+        },
+        {
+          "match": "[A-Za-z][A-Za-z0-9_]*",
+          "name": "meta.identifier.tdl"
+        },
+        {
+          "match": "\\r+"
+        },
+        {
+          "match": "[^ \\t\\r,{}#\\n][^ \\t\\r,{}\\n]*",
+          "name": "invalid.illegal.entry.tdl"
+        }
+      ]
+    },
+    "metadata-entry": {
+      "name": "meta.property.tdl",
+      "begin": "^[ \\t]*([A-Za-z][A-Za-z0-9_]*)[ \\t]*(:)[ \\t]*",
+      "beginCaptures": {
+        "1": {
+          "name": "support.type.property-name.tdl"
+        },
+        "2": {
+          "name": "punctuation.separator.key-value.tdl"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#bare-hash-start"
+        },
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#string-double"
+        },
+        {
+          "include": "#string-single"
+        },
+        {
+          "match": "(?:-?[0-9]+(?:\\.[0-9]+)?|[0-9]+%)(?=[ \\t]*$|[ \\t]+#)",
+          "name": "constant.numeric.tdl"
+        },
+        {
+          "match": "(?:true|false|null|[A-Z][A-Z0-9_]*)(?=[ \\t]*$|[ \\t]+#)",
+          "name": "constant.language.tdl"
+        },
+        {
+          "match": "[A-Za-z][A-Za-z0-9_]*(?=[ \\t]*$|[ \\t]+#)",
+          "name": "meta.identifier.tdl"
+        },
+        {
+          "match": "[^ \\t\\n][^\\n]*?(?=[ \\t]+#|[ \\t]*$)",
+          "name": "meta.text.tdl"
+        }
+      ]
+    },
+    "metadata": {
+      "name": "meta.metadata.tdl",
+      "begin": "\\A(---)[ \\t]*$",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.metadata.tdl"
+        }
+      },
+      "end": "^(---)[ \\t]*$",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.metadata.tdl"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#metadata-entry"
+        },
+        {
+          "match": "[^ \\t\\n][^\\n]*",
+          "name": "invalid.illegal.metadata.tdl"
+        }
+      ]
+    }
+  }
+}

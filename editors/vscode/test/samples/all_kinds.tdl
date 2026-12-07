@@ -1,0 +1,51 @@
+---
+TDL: 0.2
+Name: Sample_All_Kinds   # a comment after a value
+Note: "a quoted metadata value"
+UID: 0192d3c4-7a1e-7c2f-9b1a-3f5e2d8a6c10
+# a comment line in the metadata
+---
+
+# Every kind of token that tess_dl.tokenize knows.
+Shell {
+  Monitor {
+    Name: Main, Connector: DP-1
+    Bar {
+      Name: Top_Bar
+      Edge: TOP
+      Height: 32
+      Offset: -4
+      Opacity: 0.9
+      Width: 50%
+      Visible: true
+      Parent: null
+      Size: 16px
+      Text: Hello world
+      Color: rgba(0 0 0 0.5)
+      Tint: mix(rgba(1 2 3 0.5) "x" [1, 2])
+      Quote: "Say \"hi\""
+      Path: 'C:\\Users'
+      Word: a#b
+      Corner: [2, 2,
+        3, 4]
+      Names: [
+        First
+        Second,   # trailing comment
+        "third"
+      ]
+      Empty: []
+      Label { Text: Battery <| battery.percent |>% }
+      Slot: <| {'a': '|>', "b": #} |>
+      Mixed: <| a |> and <| b |>
+      Label { }
+    }
+    If <| battery.low |> {
+      Icon { Name: Warning }
+    } Else {
+      Icon { Name: Ok }
+    }
+    For i, item In <| enumerate(items) |> Key <| item.id |> {
+      Label { Text: <| item.title |> }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "block_name": "entity.name.type.block.tdl",
+  "key": "support.type.property-name.tdl",
+  "keyword": "keyword.control.tdl",
+  "string": "string.quoted",
+  "number": "constant.numeric.tdl",
+  "constant": "constant.language.tdl",
+  "identifier": "meta.identifier.tdl",
+  "text": "meta.text.tdl",
+  "function": "meta.function-call.tdl",
+  "comment": "comment.line.number-sign.tdl",
+  "punctuation": "punctuation.",
+  "slot_delimiter": "punctuation.section.embedded.",
+  "slot_text": "meta.embedded.expression.tdl",
+  "error": "invalid.illegal"
+}
