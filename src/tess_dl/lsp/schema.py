@@ -158,6 +158,13 @@ def _names(table: Any) -> dict[str, KeyInfo]:
                 found[str(name)] = KeyInfo(
                     str(name), str(kind), default=None if default is None else str(default), doc=doc
                 )
+                fields = info.get("fields")
+                if isinstance(fields, Mapping) and kind in ("list", "map"):
+                    # a list or map value: `entries[].summary` for a list, `forecast.high` for a map
+                    joiner = "[]." if kind == "list" else "."
+                    found.update(
+                        _names({f"{name}{joiner}{key}": sub for key, sub in fields.items()})
+                    )
     return found
 
 
@@ -202,7 +209,13 @@ def from_shell_export(data: Mapping[str, Any]) -> Schema:
         names = {f"params.{p}": replace(k, name=f"params.{p}") for p, k in params.items()}
         names.update(_names(module.get("values")))
         blocks.setdefault(name, BlockInfo(name, str(module.get("doc") or ""), params, names=names))
-    return Schema("shell", blocks, tuple(data.get("roots") or ()), _shell_tokens(data))
+    return Schema(
+        "shell",
+        blocks,
+        tuple(data.get("roots") or ()),
+        _shell_tokens(data),
+        global_names=_names(data.get("scopes")),
+    )
 
 
 # ---- tess-ui's JSON Schemas (`tess-ui-widget-schema.json`)

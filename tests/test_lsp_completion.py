@@ -76,7 +76,24 @@ SHELL_EXPORT = {
         "Clock": {
             "doc": "The time.",
             "params": {"format": {"type": "string", "kind": "string", "default": "%H:%M"}},
+            "values": {
+                "time_text": {"type": "string", "doc": "Now."},
+                "entries": {
+                    "type": "list",
+                    "doc": "Rows.",
+                    "fields": {"summary": {"type": "string", "doc": "One line."}},
+                },
+                "forecast": {
+                    "type": "map",
+                    "doc": "Day.",
+                    "fields": {"high": {"type": "number", "doc": "Max."}},
+                },
+            },
         }
+    },
+    "scopes": {
+        "density.compact": {"type": "number", "doc": "The compact density."},
+        "event.key": {"type": "string", "doc": "The key."},
     },
 }
 
@@ -189,6 +206,17 @@ def test_the_shell_export_keys_carry_their_kind_default_and_doc():
 def test_a_module_is_a_block_with_its_params():
     clock = SHELL.blocks["Clock"]
     assert clock.keys["format"].default == "%H:%M" and clock.doc == "The time."
+
+
+def test_a_module_names_what_its_slots_read_and_the_export_names_the_scopes():
+    clock = SHELL.blocks["Clock"]
+    assert clock.names["params.format"].default == "%H:%M"  # a param, typed
+    assert clock.names["time_text"].kind == "string" and clock.names["time_text"].doc == "Now."
+    assert clock.names["entries"].kind == "list"
+    assert clock.names["entries[].summary"].doc == "One line."  # a list value's field
+    assert clock.names["forecast.high"].kind == "number"  # a map value's field
+    assert SHELL.global_names["density.compact"].kind == "number"  # a scope of the shell
+    assert SHELL.global_names["event.key"].doc == "The key."
 
 
 def test_the_ui_schema_writes_its_keys_title_case_and_its_objects_as_blocks():
