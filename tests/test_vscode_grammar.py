@@ -89,3 +89,13 @@ def test_a_missing_tel_grammar_is_ignored_and_a_slot_still_ends_at_its_first_clo
     close = line.rindex("|>")
     assert any(s.startswith("punctuation.section.embedded.end") for s in scopes[0][close])
     assert not any(s.startswith("punctuation.section.embedded.end") for s in scopes[0][14])
+
+
+def test_the_vendored_tel_grammar_is_the_pinned_one():
+    import hashlib
+
+    pins = json.loads((EDITOR / "vendor.json").read_text("utf-8"))
+    for name, pin in pins.items():
+        data = (EDITOR / name).read_bytes()
+        assert hashlib.sha256(data).hexdigest() == pin["sha256"], f"{name} is not {pin['commit']}"
+        assert json.loads(data)["scopeName"] == "source.tel"

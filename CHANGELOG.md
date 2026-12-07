@@ -6,6 +6,7 @@ here (`docs/versioning.md`).
 
 ## Unreleased
 
+- The VS Code extension carries tess-el's TEL grammar (`source.tel`, vendored with a pinned hash) and embeds it in `<| |>` slots.
 - Added a VS Code extension under `editors/vscode/`: syntax highlighting for `.tdl` files from a generated TextMate grammar that is tested against `tess_dl.tokenize` (the `.vsix` is built in CI and published only as a dev package to the Forgejo registry). `tokenize` now allows a `,` inside a list that is an argument of a call (`f([1, 2])` was wrongly an `error` token).
 - Added the `Dev publish` workflow (dev versions of the package on the current minor line to the Forgejo registry).
 

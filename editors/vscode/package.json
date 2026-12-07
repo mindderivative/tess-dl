@@ -22,6 +22,10 @@
         "language": "tdl",
         "scopeName": "source.tdl",
         "path": "./syntaxes/tdl.tmLanguage.json"
+      },
+      {
+        "scopeName": "source.tel",
+        "path": "./syntaxes/tel.tmLanguage.json"
       }
     ]
   },

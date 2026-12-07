@@ -1,0 +1,7 @@
+{
+  "syntaxes/tel.tmLanguage.json": {
+    "source": "phil/tess-el editors/tel.tmLanguage.json",
+    "commit": "ff60723",
+    "sha256": "11c0c9c0f8f2a8b56c185730e966494b8239728fd6fa61783d393318d3d96d65"
+  }
+}

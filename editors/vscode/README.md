@@ -11,8 +11,10 @@ Syntax highlighting for `.tdl` files, the data language of the Tesserae projects
 - Scopes are standard TextMate names, so any theme colors them. A call name, a bare name and
   unquoted text carry `meta.*` scopes: themes leave them as default text (the Code Editor spec's rule).
 - A slot `<| expression |>` is an embedding point: the expression gets `meta.embedded.expression.tdl`
-  and includes `source.tel` (the TEL grammar of tess-el) when that grammar is installed. Without it the
-  slot text is plain and still ends at the first `|>` outside a quoted string.
+  and includes `source.tel`, the TEL grammar of tess-el, which ships in this extension as
+  `syntaxes/tel.tmLanguage.json` (vendored: `vendor.json` pins its source commit and sha256, and a
+  test fails when the file and the pin differ). Without that file the slot text is plain and still ends
+  at the first `|>` outside a quoted string.
 
 | tess_dl token kind | Scope |
 |---|---|

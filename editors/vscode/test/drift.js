@@ -13,6 +13,7 @@ const oniguruma = require("vscode-oniguruma");
 
 const root = path.join(__dirname, "..");
 const grammarPath = path.join(root, "syntaxes", "tdl.tmLanguage.json");
+const telPath = path.join(root, "syntaxes", "tel.tmLanguage.json");
 const scopeMap = JSON.parse(fs.readFileSync(path.join(root, "scope-map.json"), "utf8"));
 
 async function main() {
@@ -23,8 +24,12 @@ async function main() {
       createOnigScanner: (sources) => new oniguruma.OnigScanner(sources),
       createOnigString: (s) => new oniguruma.OnigString(s),
     }),
-    // source.tel (tess-el's fragment) is optional: the grammar must work without it.
+    // source.tel (tess-el's grammar, vendored in syntaxes/) is embedded in slots; without it the
+    // TDL grammar must still work, so it is loaded only when the file is there.
     loadGrammar: async (scopeName) => {
+      if (scopeName === "source.tel" && fs.existsSync(telPath)) {
+        return vsctm.parseRawGrammar(fs.readFileSync(telPath, "utf8"), telPath);
+      }
       if (scopeName !== "source.tdl") return null;
       return vsctm.parseRawGrammar(fs.readFileSync(grammarPath, "utf8"), grammarPath);
     },
@@ -32,6 +37,7 @@ async function main() {
   const grammar = await registry.loadGrammar("source.tdl");
   const files = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
   const problems = [];
+  let telChars = 0; // characters inside slots that the TEL grammar colored
   for (const file of files) {
     const lines = file.text.split("\n");
     const scopes = []; // per line, per character, the scope list
@@ -53,6 +59,7 @@ async function main() {
         continue;
       }
       for (let col = start - 1; col < end - 1; col++) {
+        if (kind === "slot_text" && (scopes[ln - 1][col] || []).some((x) => x.endsWith(".tel"))) telChars++;
         const have = scopes[ln - 1][col] || [];
         if (!have.some((s) => s.startsWith(wanted))) {
           problems.push(
@@ -63,9 +70,14 @@ async function main() {
       }
     }
     scopes.forEach((line, i) => {
-      const col = line.findIndex((s) => s && s.some((x) => x.startsWith("invalid.illegal")));
+      const col = line.findIndex(
+        (s) => s && s.some((x) => x.startsWith("invalid.illegal") && x.endsWith(".tdl")),
+      );
       if (col >= 0) problems.push(`${file.file}:${i + 1}:${col + 1} the grammar marks this as an error`);
     });
+  }
+  if (fs.existsSync(telPath) && telChars === 0) {
+    problems.push("no slot character has a TEL scope: is source.tel included in the slot rule?");
   }
   if (problems.length) {
     console.error(problems.slice(0, 60).join("\n"));
