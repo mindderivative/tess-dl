@@ -4,7 +4,22 @@ Measured against the budget in [api.md](api.md#performance-budget): a 100 KB fil
 
 ## Editor calls
 
-`benchmarks/bench.py` ends its report with the calls an editor makes on every keystroke: `tokenize`, `fold_ranges` and the language service (`diagnostics`, `document_symbols`, `folding_ranges`, `format_edits`), each at 1x, 2x and 4x of a 100 KB realistic file (about 4,400 lines), with the ratio per doubling (linear is x2; more than x3 is flagged). There is no budget for them; the figures come from the `Benchmark` workflow (Actions > Benchmark > Run workflow), whose log holds the report. The first CI figures are added here when the workflow has run.
+`benchmarks/bench.py` ends its report with the calls an editor makes on every keystroke: `tokenize`, `fold_ranges` and the language service (`diagnostics`, `document_symbols`, `folding_ranges`, `format_edits`), each at 1x, 2x and 4x of a 100 KB realistic file (about 4,400 lines), with the ratio per doubling (linear is x2; more than x3 is flagged). There is no budget for them; the figures come from the `Benchmark` workflow (Actions > Benchmark > Run workflow), whose log holds the report. 
+
+### Run of 2026-12-07 (CI)
+
+Forgejo runner (container `ubuntu-latest`, shared with other jobs, so the figures are noisier than an idle machine's), Python 3.14.10, commit `d36a370`, workflow `Benchmark` with 9 timed runs per input.
+
+| Call | 1x (99,749 B, 4,408 lines) | 2x | 4x | Per doubling |
+|---|---|---|---|---|
+| `tokenize` | 16.97 ms | 33.39 ms | 68.56 ms | x1.97, x2.05 |
+| `fold_ranges` | 17.15 ms | 33.94 ms | 68.77 ms | x1.98, x2.03 |
+| `diagnostics` | 36.86 ms | 73.57 ms | 148.77 ms | x2.00, x2.02 |
+| `document_symbols` | 25.64 ms | 51.38 ms | 103.29 ms | x2.00, x2.01 |
+| `folding_ranges` | 17.30 ms | 34.48 ms | 72.81 ms | x1.99, x2.11 |
+| `format_edits` | 74.79 ms | 170.11 ms | 404.10 ms | x2.27, x2.38 |
+
+All grow close to linearly; `format_edits` is the one above x2 (it parses, formats and reads the result again). A file of a few thousand lines costs 17 ms to color and 37 ms to check, so running both on every edit is cheap enough; a language server that debounces by 100 to 200 ms stays well inside it. The same run, for the reader: 100 KB `loads` 18.56 ms (budget 20 ms) and 1 MiB 197.46 ms (budget 250 ms), both within, but on a loaded runner the 100 KB one is within 10% of its budget. The adversarial inputs stayed linear (the `huge list` at 1 MB takes 725 ms, the slowest; it is a refused-or-read input, not a realistic file).
 
 ## Run of 2026-11-03
 
