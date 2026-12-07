@@ -1,4 +1,4 @@
-"""The conformance corpus runner: one parametrised test per case in `tests/corpus/`.
+"""The conformance corpus runner: one parametrized test per case in `tests/corpus/`.
 
 `tess_dl` is imported inside each test so the corpus can be collected before the package exists.
 Files are read as bytes: CRLF, BOM and invalid UTF-8 are part of the cases.

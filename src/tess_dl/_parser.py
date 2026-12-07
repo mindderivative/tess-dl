@@ -607,7 +607,7 @@ class _Reader:
         )
 
     def hash_in_value_position(self, at: int) -> None:
-        """A `#` where a value should start: a comment (no value) or a colour without quotes."""
+        """A `#` where a value should start: a comment (no value) or a color without quotes."""
         if self.text[at + 1 : at + 2] in _SPACE_AFTER_HASH:
             self.missing_value(at)
         self.fail("tdl-bare-hash", at)

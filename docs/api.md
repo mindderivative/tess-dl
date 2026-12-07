@@ -8,7 +8,7 @@
 ## Purpose and Scope
 
 - Define the functions, classes, errors and guarantees that the shell, an editor tool and a test can rely on.
-- Out of scope, by design: checking keys and types against a schema, typing a value (a length, a colour, a boolean), reading other files for `Import`, evaluating `<| |>` slots (TEL does that), and talking to tre. All of those belong to the shell (Data Flow > Loading a Shell).
+- Out of scope, by design: checking keys and types against a schema, typing a value (a length, a color, a boolean), reading other files for `Import`, evaluating `<| |>` slots (TEL does that), and talking to tre. All of those belong to the shell (Data Flow > Loading a Shell).
 - The library takes text, not paths: file reading, `Import` and the config directory are the shell's (AGENTS > 3. Layering Principle, "Data in, not files").
 
 ## Where the Library Sits
@@ -27,7 +27,7 @@ flowchart LR
 
 The tree is not something tre can render. It describes the file. The shell turns it into its own model and only then into tre nodes (Layers and Components).
 
-## Behaviour
+## Behavior
 
 ### The Entry Points
 
@@ -114,9 +114,9 @@ A document never changes in place. An edit returns a new `Document` whose text e
 | `document.replace(start, end, text)` | Replaces `document.text[start:end]` (character offsets) and reparses; the escape hatch |
 | `document.find(path)` | The block at a dotted path of `Name:` values; the first name is the file's own `Name` and stands for the root block. Raises `KeyError` if there is none (D28, G32) |
 | `block.without_property(key)` | Removes a property. On its own line it goes with the whole line, including a comment at the end of that line; sharing a line, it goes with one separating comma. `KeyError` if there is none (G35) |
-| `block.with_child(block_text, index=None)` | Returns `(Document, Block)`: the new document and the block just added. `block_text` is the TDL of exactly one block, on one or several lines; it is re-indented to its neighbours and takes their line ending, or goes inline in a block written on one line. `index` is a position in `block.entries`, as for `list.insert`: all kinds of entry count, `0` is first, `None` is last. An index that points at a comment at the end of a line is moved past it, so the block never lands between an entry and its own comment; read the real place from the returned block's `index_path`. Errors in `block_text` are `TDLSyntaxError`s whose origins are inside `block_text` (file `<block_text>`). `IndexError` for an index out of range (G35) |
+| `block.with_child(block_text, index=None)` | Returns `(Document, Block)`: the new document and the block just added. `block_text` is the TDL of exactly one block, on one or several lines; it is re-indented to its neighbors and takes their line ending, or goes inline in a block written on one line. `index` is a position in `block.entries`, as for `list.insert`: all kinds of entry count, `0` is first, `None` is last. An index that points at a comment at the end of a line is moved past it, so the block never lands between an entry and its own comment; read the real place from the returned block's `index_path`. Errors in `block_text` are `TDLSyntaxError`s whose origins are inside `block_text` (file `<block_text>`). `IndexError` for an index out of range (G35) |
 | `block.without_child(child)` | Removes a child block, `If` or `For`: `child` is a node taken from this block's `entries` or its index there. The entry goes with its lines and with a comment at the end of its closing line; comment lines above it stay. `ValueError` for a node that is not an entry of this block (a node of an older `Document` is not), a property or a comment; `IndexError` for an index out of range (G35) |
-| `block.move_child(child, to)` | Moves a child to index `to` of the new `entries` (as for `list.insert` after `list.pop`), re-indented to its new neighbours, with a comment at the end of its closing line. A move to where the entry already is returns an equal document. `ValueError` as for `without_child`, and for an entry that shares a line with another and spans lines (use `without_child` and `with_child`); `IndexError` for `to` out of range (G35) |
+| `block.move_child(child, to)` | Moves a child to index `to` of the new `entries` (as for `list.insert` after `list.pop`), re-indented to its new neighbors, with a comment at the end of its closing line. A move to where the entry already is returns an equal document. `ValueError` as for `without_child`, and for an entry that shares a line with another and spans lines (use `without_child` and `with_child`); `IndexError` for `to` out of range (G35) |
 | `if_node.with_condition(slot_text)` | Replaces the condition of an `If` (the `<| … |>` after `If`) and returns the new `Document`. `slot_text` is the slot as written in a file, **delimiters included** (`"<| battery.low |>"`); space around it is ignored and the inside is kept byte for byte. Only the bytes of the old condition change, every other byte stays and every `index_path` stays valid (G37) |
 | `for_node.with_items(slot_text)` | The same for the list slot after `In` (`For x In <| items |>`) |
 | `for_node.with_key(slot_text)` | The same for the slot after `Key` |
@@ -197,14 +197,14 @@ The language server is `tess_dl.lsp.server` (`tdl-language-server`, or `python -
 
 ### Building a Tree in Code
 
-The Python builder (Python Builder) must produce the same tree as the parser, so the nodes can be constructed directly: `Block("Bar", [Property("Edge", Word("TOP"))])`. A constructed node has no position. `tess_dl.dumps` formats a constructed tree with the library's standard layout (two-space indent). `node.canonical()` returns a normalised plain structure with trivia and positions dropped, so a parity test compares two trees by `==`. Names follow TEL's `canonical` (Expression Language Requirements > TEL 0.1.0 Released (2026-11-02)). The formatter for text and documents is built ([Formatting](#formatting)); formatting a tree built in code waits until a program builds trees.
+The Python builder (Python Builder) must produce the same tree as the parser, so the nodes can be constructed directly: `Block("Bar", [Property("Edge", Word("TOP"))])`. A constructed node has no position. `tess_dl.dumps` formats a constructed tree with the library's standard layout (two-space indent). `node.canonical()` returns a normalized plain structure with trivia and positions dropped, so a parity test compares two trees by `==`. Names follow TEL's `canonical` (Expression Language Requirements > TEL 0.1.0 Released (2026-11-02)). The formatter for text and documents is built ([Formatting](#formatting)); formatting a tree built in code waits until a program builds trees.
 
 ### Wording and Familiar Names
 
 The maintainer's rule (2026-11-02): the names and the prose are for people from the UI design world, who expect a thing to behave as it does in another framework. In this library that means:
 
 - Function names come from `json` and `tomllib` (`loads`, `load`, `dumps`, `dump`), and node names from the file's own words (`Block`, `Property`, `Comment`), not from compiler jargon (`Token`, `Production`, `Lexeme` stay private).
-- An error message says what happened in one plain sentence and the hint says what to write. It names the thing the author wrote, not the parser state: "This colour needs quotes. Write "#ffffff"." and not "unexpected token HASH".
+- An error message says what happened in one plain sentence and the hint says what to write. It names the thing the author wrote, not the parser state: "This color needs quotes. Write "#ffffff"." and not "unexpected token HASH".
 - The language reference in `tess-dl` explains each construct with a short example before any rule, and says where TDL behaves differently from CSS, QML or Flutter (Familiar Names Audit when written).
 
 ## Configuration
@@ -236,7 +236,7 @@ None. This is a library without a user interface. The language it reads is desig
 
 ## Accessibility
 
-Error messages are plain sentences that a screen reader reads whole: no colour or symbol carries meaning, and the position is in text (`file:line:column`).
+Error messages are plain sentences that a screen reader reads whole: no color or symbol carries meaning, and the position is in text (`file:line:column`).
 
 ## Performance Budget
 
@@ -256,7 +256,7 @@ Error messages are plain sentences that a screen reader reads whole: no colour o
 
 ## Open Questions
 
-1. [x] **Values stay lexical** (maintainer, 2026-11-02, "yes", D74). The reasoning was: the library returns `Word`, `String`, `Number`, `Percent`, `Call`, `List`, `Slot` and `Template`, and the schema in the shell types them. The alternative is for the library to know lengths and colours, which makes it carry shell meaning.
+1. [x] **Values stay lexical** (maintainer, 2026-11-02, "yes", D74). The reasoning was: the library returns `Word`, `String`, `Number`, `Percent`, `Call`, `List`, `Slot` and `Template`, and the schema in the shell types them. The alternative is for the library to know lengths and colors, which makes it carry shell meaning.
 2. [x] The suffix check is the shell's, as `shell-root-suffix` (maintainer, 2026-11-02, D91).
 3. [ ] Whether `canonical()` on a tree built in code, `dumps` of such a tree and the Python builder are in a release. The formatter for text (`format_block`) and for documents (`format`) is built (G36).
 4. [ ] The shape of `to_data()`.

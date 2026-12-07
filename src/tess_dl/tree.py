@@ -239,7 +239,7 @@ class Block(_Node):
     def move_child(self, child: Block | If | For | int, to: int) -> Document:
         """A new document with a child moved to index `to` of the new `entries`.
 
-        The entry's text is moved as it is, re-indented to its new neighbours; `to` is its index
+        The entry's text is moved as it is, re-indented to its new neighbors; `to` is its index
         after the move, as for `list.insert` after `list.pop`. Same errors as `without_child`.
         """
         from . import _edit

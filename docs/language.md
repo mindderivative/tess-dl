@@ -1,6 +1,6 @@
 # The Tesserae Data Language (TDL), version 0.2
 
-TDL is a structure-only data language: blocks, properties and values. It does not know what a bar, a monitor or a colour is. The program that reads a file (the Tesserae Shell, Tesserae UI) decides which blocks and keys it accepts and what a value means. Expressions belong to TEL: TDL only marks where one starts and ends.
+TDL is a structure-only data language: blocks, properties and values. It does not know what a bar, a monitor or a color is. The program that reads a file (the Tesserae Shell, Tesserae UI) decides which blocks and keys it accepts and what a value means. Expressions belong to TEL: TDL only marks where one starts and ends.
 
 This page is the reference for what the `tess_dl` library reads. Each section shows an example first, then the rule. Where TDL behaves differently from CSS, QML or Flutter, a note says so. The reasons for the choices are in [decisions.md](decisions.md) (rows G1 to G38).
 
@@ -133,7 +133,7 @@ After the metadata there is exactly one block, the **root block**. Its head word
 | Slot | `<| expression |>` | TEL's |
 | Template | `Battery <| battery.percent |>%` | Text with a slot in it |
 
-TDL reads the **form** of a value, not its meaning. `true`, `false`, `null` and `TOP` are words; the shell's schema turns them into a boolean, a null or an enum. A colour, a length and four-sided values are the shell's too.
+TDL reads the **form** of a value, not its meaning. `true`, `false`, `null` and `TOP` are words; the shell's schema turns them into a boolean, a null or an enum. A color, a length and four-sided values are the shell's too.
 
 ### Words
 
@@ -155,9 +155,9 @@ Mark: "\u00e9"
 
 `"…"` and `'…'` are the same. A string must close on the line it opens (`tdl-unclosed-string`). A `<|` inside quotes is plain text, not a slot. (G15) These escapes are valid: `\\` `\"` `\'` `\n` `\t` and `\u` followed by four hex digits. Any other `\x` is `tdl-bad-escape`. (G5) The value of the string has the escapes resolved; its text is kept as written.
 
-A colour with `#` needs quotes: `Color: "#ffffff"`. `Color: #fff` is `tdl-bare-hash` (hint: write `"#ffffff"`).
+A color with `#` needs quotes: `Color: "#ffffff"`. `Color: #fff` is `tdl-bare-hash` (hint: write `"#ffffff"`).
 
-*Differs from CSS:* an unquoted colour with `#` is an error, not a colour.
+*Differs from CSS:* an unquoted color with `#` is an error, not a color.
 
 ### Numbers and percentages
 
@@ -250,7 +250,7 @@ Every error has a stable `code`, a one-sentence message in plain words, a hint t
 | `tdl-unclosed-string` | A quote with no closing quote on the line | Close the string | The opening quote |
 | `tdl-bad-escape` | A `\` followed by something that is not an escape | Use a valid escape or write `\\` | The backslash |
 | `tdl-duplicate-key` | A property key twice in one block (or metadata) | Remove one; the message names both places | The second key; the first is a related origin |
-| `tdl-bare-hash` | A value that starts with `#` outside quotes | Quote the colour: `"#ffffff"` | The `#` |
+| `tdl-bare-hash` | A value that starts with `#` outside quotes | Quote the color: `"#ffffff"` | The `#` |
 | `tdl-unexpected-text` | Text that is not valid where it stands. Kinds: a key with no `:` (or a block head with no `{`); a property with no value; an `Else` with no `If`; an `If` or `For` missing a part (the condition, `In`, the list, `Key`, the key, or the `{` of its body); an unclosed `(` or `[`; a stray `{` in an unquoted value or a call; text after a string or call on the same line; a `,` or a comment inside a call; anything else that cannot start a metadata line, the root block, an entry or a value | The hint says what that spot needs, for example `Write Key: value` | The first character that does not fit (see below) |
 | `tdl-reserved-name` | A block head or `Name:` that is `If`, `Else`, `For`, `In` or `Key` | Choose another name | The word |
 

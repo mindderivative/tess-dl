@@ -163,7 +163,7 @@ def prop(text: str, path: str, key: str, value: str) -> str:
         ('Shell { H: "a" }\n', "Shell { H: 40 }\n"),
     ],
 )
-def test_with_property_places_the_line_where_the_neighbours_are(before, after):
+def test_with_property_places_the_line_where_the_neighbors_are(before, after):
     assert prop(before, "R", "H", "40") == after
 
 

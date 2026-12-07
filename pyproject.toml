@@ -40,7 +40,7 @@ docs = ["mkdocs>=1.6", "mkdocs-material>=9.5"]
 packages = ["src/tess_dl"]
 
 [tool.hatch.build.targets.sdist]
-# What ships: the library, its licence, the docs that describe the language, and the tests with
+# What ships: the library, its license, the docs that describe the language, and the tests with
 # the conformance corpus (test data the Tesserae Shell reads). Not the agent instructions, hooks,
 # skills, tools, benchmarks or notes (some are machine-local or third-party).
 include = [

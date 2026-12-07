@@ -65,7 +65,7 @@ def all_nodes(node):
         ("Shell {\n  X: 1 # t\n  Y: 2\n}\n", 1, "Shell {\n  X: 1 # t\n  A { }\n  Y: 2\n}\n"),
     ],
 )
-def test_with_child_goes_where_the_neighbours_are(before, index, after):
+def test_with_child_goes_where_the_neighbors_are(before, index, after):
     assert run(before, lambda b: b.with_child("A { }", index)) == after
 
 
@@ -75,7 +75,7 @@ def test_a_block_on_several_lines_goes_into_a_one_line_block_with_its_lines_inde
     assert tess_dl.loads(NAMED + out).root.entries[1].canonical()["entries"][0]["property"] == "Y"
 
 
-def test_the_new_lines_take_the_line_ending_of_their_neighbours():
+def test_the_new_lines_take_the_line_ending_of_their_neighbors():
     crlf = (NAMED + "Shell {\n  X: 1\n  Y: 2\n}\n").replace("\n", "\r\n")
     doc = tess_dl.loads(crlf)
     for index in (0, 1, None):

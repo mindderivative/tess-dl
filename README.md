@@ -53,7 +53,7 @@ doc3 = doc.find("Shell_Root.Top_Bar").with_property("Height", "40")
   `with_variable`. An edit that would break the file raises. `Block.index_path` and
   `Document.at` address a block by position, `format_block` and `format` write the canonical layout.
 - 22 error codes, each with a plain message, a hint and a position (`tdl-bare-hash`:
-  "This colour needs quotes. Quote the colour: "#ffffff""). The list is in
+  "This color needs quotes. Quote the color: "#ffffff""). The list is in
   [`docs/language.md`](docs/language.md#errors).
 - Limits (`tess_dl.Limits`): 1 MiB of text, 50 errors, 64 levels of nesting.
 - Not in 0.1: checking keys or types (that is the program's, such as the shell), building a tree
@@ -67,7 +67,7 @@ PyPI name: `tesserae-dl`. Import name: `tess_dl`.
 ## The conformance corpus
 
 `tests/corpus/` holds the files and expected results that define the language: valid files with
-their normalised content, files with each error and its position, and edits with their result. It
+their normalized content, files with each error and its position, and edits with their result. It
 ships in the source distribution (not in the wheel) as test data, and the Tesserae Shell reads it.
 New cases come from a `TDL-REQ-###` through the maintainer; see
 [`.agents/skills/conformance-corpus/SKILL.md`](.agents/skills/conformance-corpus/SKILL.md).
@@ -89,6 +89,6 @@ are in `.agents/skills/`.
 
 See [`docs/versioning.md`](docs/versioning.md).
 
-## Licence
+## License
 
 [MIT](LICENSE)

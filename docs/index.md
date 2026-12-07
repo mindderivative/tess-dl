@@ -54,9 +54,9 @@ doc2 = doc.with_metadata("UID", "0192d3c4")  # one edit: every other byte is unc
 
 The files and expected results that define the language live in `tests/corpus/` in the
 [repository](https://github.com/mindderivative/tess-dl/tree/main/tests/corpus): valid files with their
-normalised content, files with each error and its position, and edits with their result. It ships in
+normalized content, files with each error and its position, and edits with their result. It ships in
 the source distribution (not the wheel) as test data.
 
-## Licence
+## License
 
 [MIT](https://github.com/mindderivative/tess-dl/blob/main/LICENSE)

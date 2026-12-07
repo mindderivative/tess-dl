@@ -31,7 +31,7 @@ _WORDS: dict[str, tuple[str, str]] = {
     ),
     "tdl-duplicate-key": ("This key is already used in this block.", "Remove one of them"),
     "tdl-duplicate-variable": ("This name is already a loop variable.", "Use a different name"),
-    "tdl-bare-hash": ("This colour needs quotes.", 'Quote the colour: "#ffffff"'),
+    "tdl-bare-hash": ("This color needs quotes.", 'Quote the color: "#ffffff"'),
     "tdl-unexpected-text": ("This text is not valid here.", "Write Key: value"),
     "tdl-reserved-name": ("This name is reserved.", "Choose another name"),
     "tdl-too-large": ("The file is larger than the limit.", "Split the file"),

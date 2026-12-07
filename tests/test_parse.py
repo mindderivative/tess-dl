@@ -61,7 +61,7 @@ def test_a_valid_file_parses_to_the_same_document_with_no_errors(text):
 
 @settings(max_examples=200, deadline=None)
 @given(ANY_TEXT, st.integers(1, 6))
-def test_the_cap_is_honoured_and_the_last_entry_says_so(text, cap):
+def test_the_cap_is_honored_and_the_last_entry_says_so(text, cap):
     full = tess_dl.parse(text).errors
     capped = tess_dl.parse(text, limits=tess_dl.Limits(max_errors=cap)).errors
     assert len(capped) <= cap

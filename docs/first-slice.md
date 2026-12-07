@@ -41,7 +41,7 @@ If a vault note and the `tess-dl` text disagree, the `tess-dl` text is the sourc
 
 ## Project Basics (Decided, D67)
 
-MIT licence; Python 3.14 or later; no runtime dependencies; pytest; the language version `0.1` is separate from the package version; fully typed with `py.typed`; every public name in `tess_dl.__all__`. Build tooling and CI follow the TEL project's choices unless there is a reason not to ([TDL Library API > Open Questions](api.md#open-questions) 7).
+MIT license; Python 3.14 or later; no runtime dependencies; pytest; the language version `0.1` is separate from the package version; fully typed with `py.typed`; every public name in `tess_dl.__all__`. Build tooling and CI follow the TEL project's choices unless there is a reason not to ([TDL Library API > Open Questions](api.md#open-questions) 7).
 
 ## Order of Work
 
@@ -66,7 +66,7 @@ A folder `tests/corpus/` in `tess-dl`. `tess-dl` owns the corpus; the shell does
 | File | Content |
 |---|---|
 | `<area>/<case>.tdl` | The input text |
-| `<area>/<case>.expect.json` | Either `{"ok": true, "canonical": { ... }}` (the normalised content, no positions or comments) or `{"errors": [{"code": "...", "line": N, "column": N}]}` |
+| `<area>/<case>.expect.json` | Either `{"ok": true, "canonical": { ... }}` (the normalized content, no positions or comments) or `{"errors": [{"code": "...", "line": N, "column": N}]}` |
 
 Every `ok` case is also checked for the exact round trip. Areas: `metadata`, `blocks`, `values`, `slots`, `strings`, `comments`, `structure` (`If`, `Else`, `For`), `errors`, `edits`, `limits`.
 
@@ -122,7 +122,7 @@ The vault's prose does not fully decide these. Each has a recommendation; the `t
 | 9 | Is `Children` special for the parser? | No: an ordinary block; only `If`, `Else`, `For`, `In` and `Key` are reserved ([TDL Language > Structure Words](language.md)) |
 | 10 | Key characters | A letter, then letters, digits and `_` (D4 forbids numeric keys) |
 | 11 | Maximum nesting depth | 64 (decided, G11) |
-| 12 | Where trivia attaches | Comments are entries in their block, in source order; blank lines and indentation are kept in the source spans and not modelled |
+| 12 | Where trivia attaches | Comments are entries in their block, in source order; blank lines and indentation are kept in the source spans and not modeled |
 
 ## The Shell's Expectations
 
@@ -136,7 +136,7 @@ What the shell relies on, so the first slice does not have to guess:
 
 ## Not in the First Slice
 
-The formatter and `canonical()` for the Python builder (OQ 3), a `tdl` command line (OQ 6), the TextMate grammar, a language server, `to_data()` beyond a simple shape, and anything that knows a block's meaning (lengths, colours, enums, the schema, `Import`). The shell's schema, the building blocks and the module list are not the library's concern.
+The formatter and `canonical()` for the Python builder (OQ 3), a `tdl` command line (OQ 6), the TextMate grammar, a language server, `to_data()` beyond a simple shape, and anything that knows a block's meaning (lengths, colors, enums, the schema, `Import`). The shell's schema, the building blocks and the module list are not the library's concern.
 
 ## How to Report Back
 

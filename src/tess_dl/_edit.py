@@ -323,7 +323,7 @@ def _plan_insert(
     text: str, block: Block, rest: Sequence[Entry], index: int, lines: list[str]
 ) -> tuple[int, int, str]:
     """The splice (start, end, new text) that puts `lines`, a dedented block, at `index` among
-    the entries `rest` of `block`: on its own lines where the neighbours are, else inline."""
+    the entries `rest` of `block`: on its own lines where the neighbors are, else inline."""
     head_indent = _indent(text, block.start)
     continuation = head_indent + "  "
     if index < len(rest):
