@@ -2,6 +2,10 @@
 
 Measured against the budget in [api.md](api.md#performance-budget): a 100 KB file in under 20 ms and a file at the 1 MiB limit in under 250 ms. The script is `benchmarks/bench.py` (standard library only, not shipped).
 
+## Editor calls
+
+`benchmarks/bench.py` ends its report with the calls an editor makes on every keystroke: `tokenize`, `fold_ranges` and the language service (`diagnostics`, `document_symbols`, `folding_ranges`, `format_edits`), each at 1x, 2x and 4x of a 100 KB realistic file (about 4,400 lines), with the ratio per doubling (linear is x2; more than x3 is flagged). There is no budget for them; the figures come from the `Benchmark` workflow (Actions > Benchmark > Run workflow), whose log holds the report. The first CI figures are added here when the workflow has run.
+
 ## Run of 2026-11-03
 
 | | |

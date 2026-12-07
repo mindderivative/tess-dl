@@ -1,0 +1,39 @@
+name: Benchmark
+# Timing of the reader and of what an editor runs per keystroke (benchmarks/bench.py). Started by
+# hand (Actions > Benchmark > Run workflow) and never part of a pull request's checks: the numbers
+# are read from the log. The runner is shared, so compare runs of the same day, not to the 2026-11-03
+# table in docs/benchmarks.md (its budget is for an idle machine).
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: "Timed runs per input (the best is kept)"
+        required: false
+        default: "9"
+
+defaults:
+  run:
+    shell: bash -eo pipefail {0}
+
+jobs:
+  bench:
+    name: Timing report
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      UV_PYTHON_PREFERENCE: managed
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install uv
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: uv sync --python 3.14
+      - name: Run the benchmark
+        env:
+          RUNS: ${{ inputs.runs }}
+        run: |
+          # the budget miss is reported in the log, not as a red job: the shared runner is noisy
+          uv run python benchmarks/bench.py --runs "${RUNS:-9}" || echo "benchmark exit status $?"

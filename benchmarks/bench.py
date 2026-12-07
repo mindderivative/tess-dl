@@ -138,6 +138,37 @@ def attempt(text: str):
         return None  # an adversarial input may be refused; the time to refuse is what counts
 
 
+def editor_section(runs: int) -> list[str]:
+    """What an editor runs on every keystroke: the tokenizer, the folds and the language service.
+
+    Reported only (the budget is for `loads`); returns the names that grow faster than linearly.
+    """
+    from tess_dl.lsp import service
+
+    calls = {
+        "tokenize": tess_dl.tokenize,
+        "fold_ranges": tess_dl.fold_ranges,
+        "diagnostics": service.diagnostics,
+        "document_symbols": service.document_symbols,
+        "folding_ranges": service.folding_ranges,
+        "format_edits": service.format_edits,
+    }
+    print("\nEditor calls (what runs on each keystroke); time at 1x, 2x, 4x of 100 KB")
+    texts = {factor: realistic(100_000 * factor) for factor in (1, 2, 4)}
+    lines = texts[1].count("\n")
+    print(f"1x is {len(texts[1]):,} B, {lines:,} lines")
+    flagged = []
+    for name, call in calls.items():
+        times = [best(lambda t=texts[f], c=call: c(t), max(3, runs // 3)) for f in (1, 2, 4)]
+        r1, r2 = times[1] / times[0], times[2] / times[1]
+        slow = max(r1, r2) > 3.0 and times[2] > 0.005
+        if slow:
+            flagged.append(name)
+        cells = " ".join(ms(t) for t in times)
+        print(f"{name:<18}{cells} ms   x{r1:4.2f} x{r2:4.2f}{'  SUPER-LINEAR' if slow else ''}")
+    return flagged
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--runs", type=int, default=15, help="timed runs per input (best is kept)")
@@ -179,6 +210,8 @@ def main() -> int:
         mark = "  SUPER-LINEAR" if slow else ""
         cells = " ".join(ms(t) for t in times)
         print(f"{name:<26}{cells} ms   x{r1:4.2f} x{r2:4.2f}{mark}")
+
+    flagged += editor_section(runs)
 
     print()
     verdict_100 = "within" if t100 <= BUDGET_100K else "OVER"
