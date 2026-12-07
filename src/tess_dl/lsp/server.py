@@ -5,12 +5,17 @@ plain results into protocol messages. Start it with `tdl-language-server` or
 `python -m tess_dl.lsp`; it speaks the language server protocol on stdin and stdout.
 """
 
+import argparse
+from pathlib import Path
+
 from .. import __version__
-from . import service
+from . import completion, discovery, service
+from .schema import Schema
 
 try:
     from lsprotocol import types
     from pygls.lsp.server import LanguageServer
+    from pygls.uris import to_fs_path
 except ImportError as error:  # the extra is not installed
     raise ImportError(
         'The TDL language server needs pygls: pip install "tesserae-dl[lsp]"'
@@ -21,6 +26,7 @@ server = LanguageServer(
     __version__,
     text_document_sync_kind=types.TextDocumentSyncKind.Full,
 )
+schemas = discovery.Schemas()  # which schema completes which file; set from the command line
 
 
 def _range(r: service.Range) -> types.Range:
@@ -109,8 +115,84 @@ def formatting(ls: LanguageServer, params: types.DocumentFormattingParams) -> li
     ]
 
 
-def main() -> None:
-    """Runs the server on stdin and stdout."""
+_ITEM_KINDS = {
+    completion.KEY: "Property",
+    completion.BLOCK: "Struct",
+    completion.VALUE: "EnumMember",
+}
+
+
+def _schema_for(uri: str) -> Schema | None:
+    path = to_fs_path(uri)
+    found = schemas.for_file(path) if path else None
+    while schemas.errors:
+        server.window_log_message(
+            types.LogMessageParams(type=types.MessageType.Warning, message=schemas.errors.pop(0))
+        )
+    return found
+
+
+def _item(item: completion.Completion) -> types.CompletionItem:
+    is_block = item.kind == completion.BLOCK
+    return types.CompletionItem(
+        label=item.label,
+        kind=types.CompletionItemKind[_ITEM_KINDS[item.kind]],
+        detail=item.detail or None,
+        documentation=(
+            types.MarkupContent(kind=types.MarkupKind.Markdown, value=item.documentation)
+            if item.documentation
+            else None
+        ),
+        insert_text=f"{item.label} {{\n\t$0\n}}" if is_block else item.insert_text,
+        insert_text_format=types.InsertTextFormat.Snippet
+        if is_block
+        else types.InsertTextFormat.PlainText,
+    )
+
+
+@server.feature(
+    types.TEXT_DOCUMENT_COMPLETION, types.CompletionOptions(trigger_characters=[":", " "])
+)
+def completion_request(ls: LanguageServer, params: types.CompletionParams) -> types.CompletionList:
+    uri = params.text_document.uri
+    found = _schema_for(uri)
+    position = params.position
+    items = (
+        []
+        if found is None
+        else completion.completions(_text(uri), position.line, position.character, found)
+    )
+    return types.CompletionList(is_incomplete=False, items=[_item(i) for i in items])
+
+
+@server.feature(types.TEXT_DOCUMENT_HOVER)
+def hover_request(ls: LanguageServer, params: types.HoverParams) -> types.Hover | None:
+    uri = params.text_document.uri
+    found = _schema_for(uri)
+    if found is None:
+        return None
+    position = params.position
+    result = completion.hover(_text(uri), position.line, position.character, found)
+    if result is None:
+        return None
+    return types.Hover(
+        contents=types.MarkupContent(kind=types.MarkupKind.Markdown, value=result.markdown),
+        range=_range(result.range),
+    )
+
+
+def main(argv: list[str] | None = None) -> None:
+    """Runs the server on stdin and stdout. `--root DIR` is the project's folder and each
+    `--schema GLOB=FILE` says which schema export completes the files that match."""
+    parser = argparse.ArgumentParser(prog="tdl-language-server")
+    parser.add_argument("--root", help="the project folder (schema paths are relative to it)")
+    parser.add_argument("--schema", action="append", default=[], metavar="GLOB=FILE")
+    args = parser.parse_args(argv)
+    schemas.root = Path(args.root) if args.root else None
+    for entry in args.schema:
+        glob, _, name = entry.partition("=")
+        if glob and name:
+            schemas.mapping[glob] = name
     server.start_io()
 
 

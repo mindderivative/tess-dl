@@ -17,9 +17,9 @@ BROKEN = HEAD + 'Shell {\n  Monitor {\n    Name: Main\n    A: "open\n  }\n}\n'
 
 
 class Client:
-    def __init__(self) -> None:
+    def __init__(self, *args: str) -> None:
         self.process = subprocess.Popen(
-            [sys.executable, "-m", "tess_dl.lsp"],
+            [sys.executable, "-m", "tess_dl.lsp", *args],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -70,14 +70,29 @@ class Client:
             self.process.kill()
 
 
-@pytest.fixture
-def client():
-    c = Client()
+def start(*args: str) -> Client:
+    c = Client(*args)
     result = c.request("initialize", {"processId": None, "rootUri": None, "capabilities": {}})
     c.notify("initialized", {})
     c.capabilities = result["capabilities"]
+    return c
+
+
+@pytest.fixture
+def client():
+    c = start()
     yield c
     c.close()
+
+
+@pytest.fixture
+def project(tmp_path):
+    """A project folder with the widget schema where `tesserae schema --project` writes it."""
+    from test_lsp_completion import UI_SCHEMA
+
+    (tmp_path / ".tesserae").mkdir()
+    (tmp_path / ".tesserae" / "tess-ui-widget-schema.json").write_text(json.dumps(UI_SCHEMA))
+    return tmp_path
 
 
 def open_document(client: Client, text: str) -> None:
@@ -134,3 +149,77 @@ def test_formatting_returns_the_whole_document_edit(client):
         {"textDocument": {"uri": URI}, "options": {"tabSize": 2, "insertSpaces": True}},
     )
     assert edits[0]["newText"] == HEAD + "Shell {\n  Width: 1\n}\n"
+
+
+def uri_of(path) -> str:
+    return path.as_uri()
+
+
+def position_of(text: str, marker: str = "|") -> tuple[str, dict]:
+    index = text.index(marker)
+    before = text[:index]
+    where = {"line": before.count("\n"), "character": len(before.rsplit("\n", 1)[-1])}
+    return text.replace(marker, "", 1), where
+
+
+def test_a_view_is_completed_and_documented_from_the_projects_schema(project):
+    file = project / "Views" / "Main_View.tdl"
+    text, where = position_of(HEAD + "Container {\n  Style {\n    Corn|\n  }\n}\n")
+    c = start("--root", str(project))
+    try:
+        c.notify(
+            "textDocument/didOpen",
+            {
+                "textDocument": {
+                    "uri": uri_of(file),
+                    "languageId": "tdl",
+                    "version": 1,
+                    "text": text,
+                }
+            },
+        )
+        items = c.request(
+            "textDocument/completion", {"textDocument": {"uri": uri_of(file)}, "position": where}
+        )
+        listed = items["items"] if isinstance(items, dict) else items
+        assert [i["label"] for i in listed] == ["Corner_Radius"]
+        assert listed[0]["documentation"]["value"] == "How round the corners are."
+        hover_at = {"line": 4, "character": 1}  # on `Container` in the text without the marker
+        found = c.request(
+            "textDocument/hover", {"textDocument": {"uri": uri_of(file)}, "position": hover_at}
+        )
+        assert found["contents"]["value"] == "**Container**"  # the schema has no doc for it
+    finally:
+        c.close()
+
+
+def test_a_file_with_no_schema_gets_no_completion_and_a_setting_maps_one(project):
+    other = project / "Shell_Main.tdl"
+    text, where = position_of(HEAD + "Button {\n  Vari|\n}\n")
+    params = {"textDocument": {"uri": uri_of(other)}, "position": where}
+    opened = {
+        "textDocument": {"uri": uri_of(other), "languageId": "tdl", "version": 1, "text": text}
+    }
+    c = start("--root", str(project))
+    try:
+        c.notify("textDocument/didOpen", opened)
+        assert c.request("textDocument/completion", params) in (
+            None,
+            [],
+            {"isIncomplete": False, "items": []},
+        )
+    finally:
+        c.close()
+    mapped = start(
+        "--root",
+        str(project),
+        "--schema",
+        "Shell_*.tdl=.tesserae/tess-ui-widget-schema.json",
+    )
+    try:
+        mapped.notify("textDocument/didOpen", opened)
+        items = mapped.request("textDocument/completion", params)
+        listed = items["items"] if isinstance(items, dict) else items
+        assert [i["label"] for i in listed] == ["Variant"]
+    finally:
+        mapped.close()

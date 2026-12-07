@@ -29,6 +29,18 @@ function serverInstalled(python) {
   });
 }
 
+/** The server's command line: the project folder, and each `tdl.schemas` entry (a glob of the files
+ *  and the schema export that completes them; the folder holds `.tesserae/tess-ui-widget-schema.json`
+ *  for views without any setting). */
+function serverArguments() {
+  const args = ["-m", "tess_dl.lsp"];
+  const folder = (vscode.workspace.workspaceFolders || [])[0];
+  if (folder) args.push("--root", folder.uri.fsPath);
+  const schemas = vscode.workspace.getConfiguration("tdl").get("schemas") || {};
+  for (const [glob, file] of Object.entries(schemas)) args.push("--schema", `${glob}=${file}`);
+  return args;
+}
+
 async function start() {
   if (!vscode.workspace.getConfiguration("tdl").get("languageServer.enable", true)) return;
   const python = pythonPath();
@@ -43,7 +55,7 @@ async function start() {
   client = new LanguageClient(
     "tdl",
     "TDL Language Server",
-    { command: python, args: ["-m", "tess_dl.lsp"] },
+    { command: python, args: serverArguments() },
     {
       documentSelector: [
         { scheme: "file", language: "tdl" },
@@ -77,7 +89,11 @@ async function activate(context) {
       await start();
     }),
     vscode.workspace.onDidChangeConfiguration(async (event) => {
-      if (event.affectsConfiguration("tdl.languageServer") || event.affectsConfiguration("python.defaultInterpreterPath")) {
+      if (
+        event.affectsConfiguration("tdl.languageServer") ||
+        event.affectsConfiguration("tdl.schemas") ||
+        event.affectsConfiguration("python.defaultInterpreterPath")
+      ) {
         await stop();
         await start();
       }

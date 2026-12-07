@@ -29,6 +29,12 @@
           "type": "string",
           "default": "",
           "description": "The Python interpreter that has tesserae-dl[lsp] installed. Empty: the Python extension's python.defaultInterpreterPath, else python3."
+        },
+        "tdl.schemas": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": { "type": "string" },
+          "markdownDescription": "Which schema export completes which files: a glob of the files (matched against the path in the folder and the file name) and the schema file (relative to the folder). For example `{\"Shell_*.tdl\": \"shell-schema.json\"}` with the file written by `tesserae-shell schema --out shell-schema.json`. A view `*_View.tdl` uses `.tesserae/tess-ui-widget-schema.json` (written by `tesserae schema --project`) when no entry matches. Without a schema nothing is completed."
         }
       }
     },

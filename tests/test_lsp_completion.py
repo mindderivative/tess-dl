@@ -31,6 +31,7 @@ SHELL_EXPORT = {
             "keys": {"Name": {"kind": "name", "doc": "The monitor's name."}},
             "allowed_children": ["Bar"],
             "module_calls": False,
+            "children_form": "direct",  # the export says so (the default would be `Children { }`)
         },
         "Bar": {
             "doc": "A bar.",
@@ -138,6 +139,16 @@ def test_the_shell_export_is_told_from_the_ui_schema_by_its_content():
     assert SHELL.name == "shell" and UI.name == "ui-widget"
     with pytest.raises(ValueError):
         schema.from_data({"nothing": 1})
+
+
+def test_the_default_form_is_children_except_for_the_section_blocks():
+    export = json.loads(json.dumps(SHELL_EXPORT))
+    del export["roots"]["Monitor"]["children_form"]
+    default = schema.from_data(export)
+    assert default.resolve(["Shell", "Monitor", "Bar"]) is None  # Monitor holds a Children { }
+    assert default.resolve(["Shell", "Monitor", "Children", "Bar"]).name == "Bar"
+    assert default.resolve(["Shell", "Monitor"]).children == ()
+    assert default.resolve(["Shell"]).children == ("Monitor",)  # Shell is a section block
 
 
 def test_a_shell_block_with_module_calls_holds_its_blocks_in_children():

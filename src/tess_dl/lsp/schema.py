@@ -112,6 +112,24 @@ def _shell_keys(table: Any, enums: Mapping[str, Any]) -> dict[str, KeyInfo]:
     return keys
 
 
+# The blocks that write the blocks inside them directly (the shell's "section" blocks); every other
+# block writes them in a `Children { }`, unless the export says (`children_form`).
+_DIRECT = frozenset(
+    {
+        "Shell",
+        "Imported_Shell",
+        "Stylesheet",
+        "Style",
+        "Shadows",
+        "Edges",
+        "Classes",
+        "Params",
+        "Receives",
+        "Module",
+    }
+)
+
+
 def from_shell_export(data: Mapping[str, Any]) -> Schema:
     """The schema of the shell's files from its export (`schema_version` 1.x)."""
     enums = data.get("enums") or {}
@@ -121,17 +139,22 @@ def from_shell_export(data: Mapping[str, Any]) -> Schema:
     }
     modules = data.get("modules") or {}
     module_names = tuple(modules)
+    node_blocks = tuple(data.get("blocks") or ())
     blocks: dict[str, BlockInfo] = {}
     for entry_name, entry in entries.items():
         heads = entry.get("heads") or [entry_name]
         keys = _shell_keys(entry.get("keys"), enums)
         allowed = tuple(entry.get("allowed_children") or ())
         sub: dict[str, BlockInfo] = {}
-        children = allowed
-        if entry.get("module_calls"):
-            # the inner blocks are written in a `Children { }`, beside the module calls
-            sub["Children"] = BlockInfo("Children", children=allowed + module_names)
-            children = ()
+        children: tuple[str, ...] = ()
+        direct = entry.get("children_form", "direct" if entry_name in _DIRECT else "") == "direct"
+        if direct:
+            children = allowed
+            if "Children" in allowed:  # a module file's root: its own `Children { }` too
+                sub["Children"] = BlockInfo("Children", children=node_blocks + module_names)
+        elif allowed or entry.get("module_calls"):
+            inner = allowed + (module_names if entry.get("module_calls") else ())
+            sub["Children"] = BlockInfo("Children", children=inner)
         style = _shell_keys(entry.get("style"), enums)
         if style:
             sub["Style"] = BlockInfo("Style", keys=style)

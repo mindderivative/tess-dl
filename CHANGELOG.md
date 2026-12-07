@@ -6,6 +6,7 @@ here (`docs/versioning.md`).
 
 ## Unreleased
 
+- Completion and hover reach the editor: the language server answers `completion` and `hover`, finding the schema by the project's convention (views use `.tesserae/tess-ui-widget-schema.json`) or the setting `tdl.schemas` (`--root`, `--schema GLOB=FILE`); the shell's blocks follow its real rule (`Shell`, `Stylesheet`, ... write inner blocks directly, the others in `Children { }`).
 - Added completion and hover to the language service from a schema: `tess_dl.lsp.schema` reads the shell's `schema --json` export and tess-ui's widget JSON Schema into one model (keys, kinds, choices, defaults, docs, inner blocks), and `tess_dl.lsp.completion` offers the keys, blocks and choices at the cursor and the documentation of the key or block under it, from the tokens, so it works on half-typed text.
 - Added the language server: `tdl-language-server` / `python -m tess_dl.lsp` (pygls, optional extra `tesserae-dl[lsp]`; `tess_dl` itself stays dependency-free) with diagnostics, outline, folding and formatting over stdio, and a VS Code client in the extension that starts it with the project's Python (setting `tdl.languageServer.pythonPath`, default `python.defaultInterpreterPath`).
 - The VS Code extension carries tess-el's TEL grammar (`source.tel`, vendored with a pinned hash) and embeds it in `<| |>` slots.

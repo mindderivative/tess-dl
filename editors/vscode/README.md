@@ -42,3 +42,11 @@ The extension starts `python -m tess_dl.lsp` (the `tesserae-dl[lsp]` Python pack
 interpreter in the setting `tdl.languageServer.pythonPath`, else the Python extension's
 `python.defaultInterpreterPath`, else `python3`. If that interpreter lacks the package the extension
 says so once and highlighting still works. Command: `TDL: Restart the Language Server`.
+
+### Completion and hover
+
+They come from a schema export of the program that reads the file (TDL itself knows no key). A view
+`*_View.tdl` uses `.tesserae/tess-ui-widget-schema.json` in the workspace folder (write it with
+`tesserae schema --project`). Anything else needs the setting `tdl.schemas`, for example
+`{"Shell_*.tdl": "shell-schema.json"}` with the file written by `tesserae-shell schema --out
+shell-schema.json`. Without a schema nothing is completed.
