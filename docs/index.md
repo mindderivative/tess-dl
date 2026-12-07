@@ -45,6 +45,7 @@ doc2 = doc.with_metadata("UID", "0192d3c4")  # one edit: every other byte is unc
 |---|---|
 | The language: files, blocks, values, slots, `If`/`For`, comments, the 22 error codes | [Language](language.md) |
 | The Python API: functions, the tree, edits, errors, limits | [API](api.md) |
+| Editor support: coloring, folding, the language service and the VS Code extension | [API](api.md#coloring-and-folding) and [Language Service](api.md#language-service) |
 | Why a rule is the way it is | [Decisions](decisions.md) |
 | How fast it is, and how that was measured | [Benchmarks](benchmarks.md) |
 | Package and language versions, and how a release is made | [Versioning](versioning.md) |

@@ -6,6 +6,7 @@ here (`docs/versioning.md`).
 
 ## Unreleased
 
+- Docs: an Editor support section in the README and the docs index.
 - Completion inside `<| |>` slots, through `tess_el.completions` when `tesserae-el` is installed: it is told the names the slot can read, which are the schema's global names, the names of the blocks the cursor is inside and the variables of the enclosing `For` blocks. The schema readers take them from `x-names` (per view) and `x-globals` of tess-ui's widget schema and from `values` (and the typed `params`) of a shell module; a schema without them still works.
 - Docs: the hint column of the error table in `docs/language.md` now says what the errors say (five hints differed), and a test keeps the table and `errors.py` in step. The source distribution's tests skip the editor-extension tests, whose files it does not ship.
 - Language server robustness and speed: a schema export of an unexpected shape is refused with `ValueError` (never `AttributeError`/`TypeError`), and a failing completion or hover request is logged and answered empty instead of stopping the server; the tokens of the last four texts are kept, so the diagnostics, outline, folds and completion of one edit tokenize it once, and a file is not tokenized at all for slot checks when `tess_el` is absent.

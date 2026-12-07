@@ -64,6 +64,21 @@ A 100 KB file reads in about 13 ms and a file at the 1 MiB limit in about 140 ms
 
 PyPI name: `tesserae-dl`. Import name: `tess_dl`.
 
+## Editor support
+
+Three pieces, all optional (the library itself has no dependencies):
+
+- `tess_dl.tokenize` and `tess_dl.fold_ranges` read any text, valid or not, for syntax coloring and
+  folding.
+- `tess_dl.lsp.service` is a language service (diagnostics, outline, folds, formatting, completion
+  and hover from a schema) with no editor in it; `tdl-language-server` (extra `tesserae-dl[lsp]`)
+  puts it behind the language server protocol.
+- `editors/vscode/` is a VS Code extension: a TextMate grammar tested against `tokenize`, TEL
+  inside slots, and the client for the server.
+
+See [`docs/api.md`](docs/api.md) ("Coloring and Folding", "Language Service") and
+[`editors/vscode/README.md`](editors/vscode/README.md).
+
 ## The conformance corpus
 
 `tests/corpus/` holds the files and expected results that define the language: valid files with
