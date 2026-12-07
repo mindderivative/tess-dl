@@ -5,11 +5,16 @@ it with `ValueError` (that is its contract); nothing else may escape, and a sche
 not break completion or hover.
 """
 
+import sys
+import types
+
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from layouts import HEAD
-from tess_dl.lsp import completion, schema
+from tess_dl.lsp import completion, schema, service
+from test_lsp_completion import SHELL, UI
 
 LEAVES = st.one_of(
     st.none(),
@@ -112,3 +117,65 @@ def test_a_schema_of_any_shape_is_refused_or_usable(data, text):
     completion.completions(body, line, character, found)
     completion.hover(body, line, character, found)
     found.resolve(["Shell", "Bar", "Children"])
+
+
+# ---- text built from the language's own pieces, at any position, with and without tess_el
+
+PIECES = st.sampled_from(
+    ["<|", "|>", "{", "}", "x: ", "For i In ", "Key ", "If ", "Else ", "\n", " ", "'", "$c", "\r"]
+    + [
+        "Bar ",
+        "Shell ",
+        "Children ",
+        "Style ",
+        "#",
+        ",",
+        "[",
+        "]",
+        "(",
+        ")",
+        "\U0001f600",
+        "\u00e9",
+    ]
+)
+
+
+def install_tess_el(monkeypatch, mode):
+    """A stand-in for `tess_el` that is absent, raises or answers nonsense."""
+    module = types.ModuleType("tess_el")
+    junk = types.SimpleNamespace(start=-9, end=10**6, code=None, message=None, hint=None)
+
+    def analyze(text):
+        if mode == "raises":
+            raise RuntimeError("no")
+        return types.SimpleNamespace(diagnostics=[junk] if mode == "garbage" else [])
+
+    def completions(text, names=()):
+        if mode == "raises":
+            raise RuntimeError("no")
+        return [types.SimpleNamespace(label=None)] if mode == "garbage" else []
+
+    module.analyze, module.completions = analyze, completions
+    monkeypatch.setitem(sys.modules, "tess_el", None if mode == "absent" else module)
+    monkeypatch.setattr(service, "_tel_module", False)
+
+
+@settings(max_examples=300, deadline=None)
+@given(
+    st.lists(PIECES, max_size=40),
+    st.integers(-2, 8),
+    st.integers(-2, 80),
+    st.sampled_from(["absent", "empty", "garbage", "raises"]),
+)
+def test_the_service_survives_any_built_text_position_and_tess_el(pieces, line, character, mode):
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        install_tess_el(monkeypatch, mode)
+        text = HEAD + "".join(pieces)
+        service.diagnostics(text)
+        service.document_symbols(text)
+        service.folding_ranges(text)
+        service.format_edits(text)
+        service.slot_before_cursor(text, line, character)
+        for which in (SHELL, UI):
+            completion.completions(text, line, character, which)
+            completion.hover(text, line, character, which)
