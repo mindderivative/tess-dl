@@ -173,6 +173,18 @@ A kind is a hint for color, not the language's typing: a metadata `TDL: 0.2` is 
 
 **VS Code.** `editors/vscode/` holds a VS Code extension with a TextMate grammar for `.tdl` files. A test colors every valid corpus file with the grammar and with `tokenize` and requires the same scope for every token (`editors/vscode/scope-map.json` says which scope each kind gets), so the two cannot drift apart. A slot is an embedding point for the TEL grammar (`source.tel`, tess-el's). See `editors/vscode/README.md`.
 
+### Language Service
+
+`tess_dl.lsp.service` answers what an editor asks of a TDL file, with no editor in it, so the VS Code language server, the configuration application and the Tesserae Editor share it. It is not part of `import tess_dl` and imports no LSP library. Every function takes the text and never raises; positions are the language server protocol's (0-based line, UTF-16 `character`), converted from the library's.
+
+| Call | Gives |
+|---|---|
+| `diagnostics(text, path=None)` | The errors of `parse` (same codes, wording and order), each with a range and its related places; plus, when `tess_el` is installed, the mistakes `tess_el.analyze` finds in each slot, placed in the file |
+| `document_symbols(text)` | The outline: blocks, `If`, `Else`, `For`, nested, a block's `Name:` as its detail; built from the tokens, so it exists for broken text, and an unclosed block ends where the text does |
+| `folding_ranges(text)` | `(start_line, end_line)`, 0-based, from the line of the `{` to the line before its `}` |
+| `format_edits(text, path=None)` | One edit replacing the whole document with `tess_dl.format`, or none when it is already canonical or has errors |
+| `slot_before_cursor(text, line, character)` | The expression inside the slot under the cursor, up to the cursor, for completion; `None` outside a slot |
+
 ### Plain Data View
 
 `document.to_data()` and `block.to_data()` return plain dicts, lists and strings, with no comments or positions, for tools and tests that only need the content. The shape is the library's first-slice decision. The tree is the main API; this is a convenience.
