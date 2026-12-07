@@ -6,6 +6,7 @@ here (`docs/versioning.md`).
 
 ## Unreleased
 
+- Theme tokens in the language service: from the shell's export, completion offers `$color.surface` and the other tokens of the groups a key takes, and hover on a token gives its default and documentation.
 - `benchmarks/bench.py` also times what an editor runs per keystroke (`tokenize`, `fold_ranges` and the language service on 100 KB to 400 KB files) and flags super-linear growth; the `Benchmark` workflow (started by hand, never part of a pull request) prints the report in its log.
 - Completion and hover reach the editor: the language server answers `completion` and `hover`, finding the schema by the project's convention (views use `.tesserae/tess-ui-widget-schema.json`) or the setting `tdl.schemas` (`--root`, `--schema GLOB=FILE`); the shell's blocks follow its real rule (`Shell`, `Stylesheet`, ... write inner blocks directly, the others in `Children { }`).
 - Added completion and hover to the language service from a schema: `tess_dl.lsp.schema` reads the shell's `schema --json` export and tess-ui's widget JSON Schema into one model (keys, kinds, choices, defaults, docs, inner blocks), and `tess_dl.lsp.completion` offers the keys, blocks and choices at the cursor and the documentation of the key or block under it, from the tokens, so it works on half-typed text.

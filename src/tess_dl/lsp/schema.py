@@ -17,7 +17,7 @@ Two conventions of the exports are handled here:
 
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +30,7 @@ class KeyInfo:
     default: str | None = None
     doc: str = ""
     required: bool = False
+    token_groups: tuple[str, ...] = ()  # the theme token groups (`color`) a value may name
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +53,7 @@ class Schema:
     name: str
     blocks: Mapping[str, BlockInfo]
     roots: tuple[str, ...] = ()
+    tokens: Mapping[str, KeyInfo] = field(default_factory=dict)  # `$color.surface` -> its info
 
     def resolve(self, path: list[str]) -> BlockInfo | None:
         """The block at `path` (the heads from the file's root block inward), or `None` when the
@@ -89,6 +91,7 @@ def _shell_key(name: str, info: Mapping[str, Any]) -> KeyInfo:
         None if default is None else str(default),
         str(info.get("doc") or ""),
         bool(info.get("required")),
+        tuple(str(g) for g in info.get("tokens") or ()),
     )
 
 
@@ -98,14 +101,7 @@ def _shell_keys(table: Any, enums: Mapping[str, Any]) -> dict[str, KeyInfo]:
         for name, info in table.items():
             key = _shell_key(name, info if isinstance(info, Mapping) else {})
             if not key.choices and isinstance(info, Mapping) and info.get("enum") in enums:
-                key = KeyInfo(
-                    key.name,
-                    key.kind,
-                    tuple(str(v) for v in enums[info["enum"]]),
-                    key.default,
-                    key.doc,
-                    key.required,
-                )
+                key = replace(key, choices=tuple(str(v) for v in enums[info["enum"]]))
             keys[name] = key
     elif isinstance(table, list):  # a block lists the style keys it takes by name only
         keys = {str(name): KeyInfo(str(name)) for name in table}
@@ -128,6 +124,20 @@ _DIRECT = frozenset(
         "Module",
     }
 )
+
+
+def _shell_tokens(data: Mapping[str, Any]) -> dict[str, KeyInfo]:
+    """The theme tokens (`$color.surface`) the export lists, by their reference."""
+    found: dict[str, KeyInfo] = {}
+    entries: list[Mapping[str, Any]] = []
+    for group in (data.get("tokens") or {}).values():
+        entries += [info for info in group.values() if isinstance(info, Mapping)]
+    entries += [info for info in data.get("system_tokens") or [] if isinstance(info, Mapping)]
+    for info in entries:
+        ref = info.get("ref")
+        if isinstance(ref, str) and ref.startswith("$"):
+            found[ref] = _shell_key(ref, info)
+    return found
 
 
 def from_shell_export(data: Mapping[str, Any]) -> Schema:
@@ -169,7 +179,7 @@ def from_shell_export(data: Mapping[str, Any]) -> Schema:
             for p, info in (module.get("params") or {}).items()
         }
         blocks.setdefault(name, BlockInfo(name, str(module.get("doc") or ""), params))
-    return Schema("shell", blocks, tuple(data.get("roots") or ()))
+    return Schema("shell", blocks, tuple(data.get("roots") or ()), _shell_tokens(data))
 
 
 # ---- tess-ui's JSON Schemas (`tess-ui-widget-schema.json`)

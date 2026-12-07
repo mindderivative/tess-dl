@@ -131,6 +131,9 @@ def _key_detail(key: KeyInfo) -> str:
     return ", ".join(parts)
 
 
+_HOVERABLE = frozenset({TokenKind.KEY, TokenKind.BLOCK_NAME, TokenKind.TEXT, TokenKind.IDENTIFIER})
+
+
 def completions(text: str, line: int, character: int, schema: Schema) -> list[Completion]:
     """What can be written at the cursor: the keys and inner blocks of the block it is inside (a
     file's root blocks at the top), or the choices of the key whose value is being written. Keys
@@ -144,11 +147,18 @@ def completions(text: str, line: int, character: int, schema: Schema) -> list[Co
         if key is None:
             return []
         choices = key.choices or (("true", "false") if key.kind == "bool" else ())
-        return [
+        values = [
             Completion(choice, VALUE, choice, key.name, key.doc)
             for choice in choices
             if choice.startswith(context.prefix)
         ]
+        if key.token_groups:  # a theme token of one of the groups the key takes
+            values += [
+                Completion(ref, VALUE, ref, _key_detail(info), info.doc)
+                for ref, info in schema.tokens.items()
+                if ref[1:].split(".")[0] in key.token_groups and ref.startswith(context.prefix)
+            ]
+        return values
     found: list[Completion] = []
     if not context.path:
         names = schema.roots or tuple(schema.blocks)
@@ -172,7 +182,7 @@ def hover(text: str, line: int, character: int, schema: Schema) -> Hover | None:
     """The documentation of the key or block name under the cursor, or `None`."""
     context = _context(text, line, character)
     token = context.token
-    if token is None or token.kind not in (TokenKind.KEY, TokenKind.BLOCK_NAME):
+    if token is None or token.kind not in _HOVERABLE:
         return None
     lines = _lines(text)
     row = lines[token.line - 1]
@@ -180,6 +190,13 @@ def hover(text: str, line: int, character: int, schema: Schema) -> Hover | None:
         Position(token.line - 1, _utf16(row, token.start_col - 1)),
         Position(token.line - 1, _utf16(row, token.end_col - 1)),
     )
+    if token.kind in (TokenKind.TEXT, TokenKind.IDENTIFIER):  # a theme token, `$color.surface`
+        theme = schema.tokens.get(token.text)
+        if theme is None:
+            return None
+        detail = _key_detail(theme)
+        body = f"**{token.text}**" + (f" ({detail})" if detail else "")
+        return Hover(body + (f"\n\n{theme.doc}" if theme.doc else ""), span)
     if token.kind == TokenKind.KEY:
         block = _block(schema, context.path)
         key = block.keys.get(token.text) if block is not None else None

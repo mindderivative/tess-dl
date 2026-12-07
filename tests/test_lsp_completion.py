@@ -41,7 +41,7 @@ SHELL_EXPORT = {
                 "Edge": {"kind": "enum", "enum": "Edge", "doc": "Where the bar sits."},
                 "Auto_Hide": {"kind": "bool", "default": False, "doc": "Hide when idle."},
             },
-            "style": {"Background": {"kind": "color", "doc": "The fill."}},
+            "style": {"Background": {"kind": "color", "doc": "The fill.", "tokens": ["color"]}},
             "allowed_children": ["Text"],
             "module_calls": True,
         },
@@ -56,6 +56,20 @@ SHELL_EXPORT = {
             "module_calls": False,
         }
     },
+    "tokens": {
+        "color": {
+            "surface": {
+                "kind": "color",
+                "ref": "$color.surface",
+                "default": '"#12171D"',
+                "doc": "The ground.",
+            }
+        },
+        "space": {"gap": {"kind": "number", "ref": "$space.gap", "default": "8", "doc": "A gap."}},
+    },
+    "system_tokens": [
+        {"name": "color.on_surface", "ref": "$color.on_surface", "kind": "color", "doc": "Text."}
+    ],
     "modules": {
         "Clock": {
             "doc": "The time.",
@@ -259,6 +273,22 @@ def test_the_ui_schema_offers_children_and_style_keys():
 def test_the_cursor_position_is_counted_in_utf16_units():
     text = HEAD + 'Shell { Monitor { Bar { Name: "\U0001f600", Ed| } } }\n'
     assert labels(complete(text, SHELL)) == ["Edge"]
+
+
+def test_a_theme_token_is_offered_after_a_dollar_to_a_key_that_takes_one():
+    head = "Shell { Monitor { Bar { Style { Background: "
+    both = labels(complete(HEAD + head + "| } } } }\n", SHELL))
+    assert both == ["$color.surface", "$color.on_surface"]  # no plain choices for this key
+    assert labels(complete(HEAD + head + "$color.on| } } } }\n", SHELL)) == ["$color.on_surface"]
+    assert labels(complete(HEAD + head + "$sp| } } } }\n", SHELL)) == []  # not a group it takes
+    assert complete(HEAD + "Shell { Monitor { Bar { Name: $|\n} } }\n", SHELL) == []
+
+
+def test_hover_on_a_theme_token_gives_its_default_and_doc():
+    text = HEAD + "Shell { Monitor { Bar { Style { Background: $color.%s } } } }\n"
+    found = hover(text % "su|rface", SHELL)
+    assert found.markdown == '**$color.surface** (color, default "#12171D")\n\nThe ground.'
+    assert hover(text % "no|ne", SHELL) is None
 
 
 # ---- hover
