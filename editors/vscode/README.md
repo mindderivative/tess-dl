@@ -34,3 +34,11 @@ Syntax highlighting for `.tdl` files, the data language of the Tesserae projects
 
 CI builds `tesserae-tdl.vsix` (the `VS Code extension` workflow keeps it as an artifact). Install it
 by hand: `code --install-extension tesserae-tdl.vsix`. Nothing is published to the Marketplace.
+
+## Language server
+
+The extension starts `python -m tess_dl.lsp` (the `tesserae-dl[lsp]` Python package) for diagnostics
+(the same errors and wording as `tess_dl.parse`), an outline, folding and formatting. It uses the
+interpreter in the setting `tdl.languageServer.pythonPath`, else the Python extension's
+`python.defaultInterpreterPath`, else `python3`. If that interpreter lacks the package the extension
+says so once and highlighting still works. Command: `TDL: Restart the Language Server`.

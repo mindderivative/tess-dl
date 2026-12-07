@@ -20,6 +20,14 @@ classifiers = [
 ]
 dependencies = []
 
+[project.optional-dependencies]
+# The language server for editors (VS Code): `pip install "tesserae-dl[lsp]"`. The library itself
+# stays free of dependencies.
+lsp = ["pygls>=2.0,<4"]
+
+[project.scripts]
+tdl-language-server = "tess_dl.lsp.server:main"
+
 [project.urls]
 Repository = "https://github.com/mindderivative/tess-dl"
 Issues = "https://github.com/mindderivative/tess-dl/issues"

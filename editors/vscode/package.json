@@ -1,14 +1,37 @@
 {
   "name": "tesserae-tdl",
   "displayName": "TDL (Tesserae Data Language)",
-  "description": "Syntax highlighting for TDL files (.tdl), the data language of the Tesserae projects.",
+  "description": "Syntax highlighting and a language server (diagnostics, outline, folding, formatting) for TDL files (.tdl), the data language of the Tesserae projects.",
   "version": "0.2.1",
   "publisher": "mindderivative",
   "license": "MIT",
   "repository": { "type": "git", "url": "http://192.168.4.202:3000/phil/tess-dl.git" },
-  "engines": { "vscode": "^1.80.0" },
+  "engines": { "vscode": "^1.82.0" },
   "categories": ["Programming Languages"],
+  "main": "./src/extension.js",
+  "activationEvents": ["onLanguage:tdl"],
   "contributes": {
+    "commands": [
+      {
+        "command": "tdl.restartLanguageServer",
+        "title": "TDL: Restart the Language Server"
+      }
+    ],
+    "configuration": {
+      "title": "TDL",
+      "properties": {
+        "tdl.languageServer.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Start the TDL language server (needs the tesserae-dl[lsp] Python package)."
+        },
+        "tdl.languageServer.pythonPath": {
+          "type": "string",
+          "default": "",
+          "description": "The Python interpreter that has tesserae-dl[lsp] installed. Empty: the Python extension's python.defaultInterpreterPath, else python3."
+        }
+      }
+    },
     "languages": [
       {
         "id": "tdl",
@@ -31,7 +54,10 @@
   },
   "scripts": {
     "drift": "node test/drift.js",
-    "package": "vsce package --no-dependencies --out tesserae-tdl.vsix"
+    "package": "vsce package --out tesserae-tdl.vsix"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
   },
   "devDependencies": {
     "@vscode/vsce": "^3.0.0",

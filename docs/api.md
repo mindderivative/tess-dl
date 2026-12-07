@@ -185,6 +185,8 @@ A kind is a hint for color, not the language's typing: a metadata `TDL: 0.2` is 
 | `format_edits(text, path=None)` | One edit replacing the whole document with `tess_dl.format`, or none when it is already canonical or has errors |
 | `slot_before_cursor(text, line, character)` | The expression inside the slot under the cursor, up to the cursor, for completion; `None` outside a slot |
 
+The language server is `tess_dl.lsp.server` (`tdl-language-server`, or `python -m tess_dl.lsp`), a thin pygls layer over the service for the `lsp` extra (`pip install "tesserae-dl[lsp]"`): full document sync, `publishDiagnostics`, `documentSymbol`, `foldingRange` and `formatting`. The VS Code extension starts it with the interpreter in `tdl.languageServer.pythonPath` (default the Python extension's `python.defaultInterpreterPath`, else `python3`) and says so once if that interpreter lacks the extra; highlighting works without it.
+
 ### Plain Data View
 
 `document.to_data()` and `block.to_data()` return plain dicts, lists and strings, with no comments or positions, for tools and tests that only need the content. The shape is the library's first-slice decision. The tree is the main API; this is a convenience.

@@ -6,6 +6,7 @@ here (`docs/versioning.md`).
 
 ## Unreleased
 
+- Added the language server: `tdl-language-server` / `python -m tess_dl.lsp` (pygls, optional extra `tesserae-dl[lsp]`; `tess_dl` itself stays dependency-free) with diagnostics, outline, folding and formatting over stdio, and a VS Code client in the extension that starts it with the project's Python (setting `tdl.languageServer.pythonPath`, default `python.defaultInterpreterPath`).
 - The VS Code extension carries tess-el's TEL grammar (`source.tel`, vendored with a pinned hash) and embeds it in `<| |>` slots.
 - Added a VS Code extension under `editors/vscode/`: syntax highlighting for `.tdl` files from a generated TextMate grammar that is tested against `tess_dl.tokenize` (the `.vsix` is built in CI and published only as a dev package to the Forgejo registry). `tokenize` now allows a `,` inside a list that is an argument of a call (`f([1, 2])` was wrongly an `error` token).
 - Added the `Dev publish` workflow (dev versions of the package on the current minor line to the Forgejo registry).

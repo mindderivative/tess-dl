@@ -83,10 +83,13 @@ jobs:
       - name: The grammar and tess_dl.tokenize agree (vscode-textmate)
         working-directory: editors/vscode
         run: node test/drift.js "$RUNNER_TEMP/tokens.json"
+      - name: The extension script parses
+        working-directory: editors/vscode
+        run: node --check src/extension.js
       - name: Package the .vsix
         working-directory: editors/vscode
         run: |
-          npx vsce package --no-dependencies --allow-missing-repository --out tesserae-tdl.vsix
+          npx vsce package --allow-missing-repository --out tesserae-tdl.vsix
           unzip -l tesserae-tdl.vsix
       - uses: actions/upload-artifact@v3
         with:
