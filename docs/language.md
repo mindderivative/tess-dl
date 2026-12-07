@@ -239,17 +239,17 @@ Every error has a stable `code`, a one-sentence message in plain words, a hint t
 | `tdl-metadata-unclosed` | The metadata block has no closing `---` | Close the block with `---` | The opening `---` |
 | `tdl-no-version` | No `TDL:` in the metadata | Add `TDL: <version>` | The opening `---` |
 | `tdl-no-name` | No `Name:` in the metadata | Add `Name: <identifier>` | The opening `---` |
-| `tdl-bad-name` | A `Name:` with a character other than a letter, digit or `_`, or starting with a digit | Use letters, digits and `_` | The value |
+| `tdl-bad-name` | A `Name:` with a character other than a letter, digit or `_`, or starting with a digit | Use letters, digits and `_`, starting with a letter | The value |
 | `tdl-no-root` | No root block after the metadata | Add one root block, for example `Shell { }` | The end of the metadata block |
 | `tdl-many-roots` | More than one root block | Keep one root block | The head word of the second |
 | `tdl-unclosed-block` | A `{` has no `}` before the end of the file | Add the missing `}` | The opening `{` |
 | `tdl-unexpected-close` | A `}` with no open block | Remove the extra `}` | That `}` |
 | `tdl-duplicate-variable` | A loop variable named twice in one `For` | Use a different name | The second use |
 | `tdl-unclosed-slot` | A `<|` with no `|>` on the same line | Close the slot on the same line | The `<|` |
-| `tdl-empty-slot` | A `<| |>` with nothing in it | Put an expression in the slot | The `<|` |
-| `tdl-unclosed-string` | A quote with no closing quote on the line | Close the string | The opening quote |
-| `tdl-bad-escape` | A `\` followed by something that is not an escape | Use a valid escape or write `\\` | The backslash |
-| `tdl-duplicate-key` | A property key twice in one block (or metadata) | Remove one; the message names both places | The second key; the first is a related origin |
+| `tdl-empty-slot` | A `<| |>` with nothing in it | Put an expression between `<|` and `|>` | The `<|` |
+| `tdl-unclosed-string` | A quote with no closing quote on the line | Close the string with the same quote | The opening quote |
+| `tdl-bad-escape` | A `\` followed by something that is not an escape | Use `\\`, `\"`, `\'`, `\n`, `\t` or `\u` and four hex digits | The backslash |
+| `tdl-duplicate-key` | A property key twice in one block (or metadata) | Remove one of them (the message names the line of the first use) | The second key; the first is a related origin |
 | `tdl-bare-hash` | A value that starts with `#` outside quotes | Quote the color: `"#ffffff"` | The `#` |
 | `tdl-unexpected-text` | Text that is not valid where it stands. Kinds: a key with no `:` (or a block head with no `{`); a property with no value; an `Else` with no `If`; an `If` or `For` missing a part (the condition, `In`, the list, `Key`, the key, or the `{` of its body); an unclosed `(` or `[`; a stray `{` in an unquoted value or a call; text after a string or call on the same line; a `,` or a comment inside a call; anything else that cannot start a metadata line, the root block, an entry or a value | The hint says what that spot needs, for example `Write Key: value` | The first character that does not fit (see below) |
 | `tdl-reserved-name` | A block head or `Name:` that is `If`, `Else`, `For`, `In` or `Key` | Choose another name | The word |

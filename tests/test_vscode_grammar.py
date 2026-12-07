@@ -17,6 +17,8 @@ from tess_dl import tokenize
 from textmate import Grammar
 
 EDITOR = Path(__file__).resolve().parent.parent / "editors" / "vscode"
+if not EDITOR.is_dir():  # the source distribution ships the tests but not the editor extension
+    pytest.skip("editors/vscode is not in the source distribution", allow_module_level=True)
 SAMPLES = sorted((EDITOR / "test" / "samples").glob("*.tdl"))
 CORPUS_FILES = sorted(
     p
