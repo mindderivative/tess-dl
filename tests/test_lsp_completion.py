@@ -6,13 +6,15 @@ tess-ui's `tess-ui-widget-schema.json`), with a few blocks and keys.
 
 import json
 import re
+import sys
+import types
 
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from layouts import HEAD, SOUP
-from tess_dl.lsp import completion, schema
+from tess_dl.lsp import completion, schema, service
 
 SHELL_EXPORT = {
     "schema_version": "1.60",
@@ -113,10 +115,15 @@ UI_SCHEMA = {
                         "description": "The text.",
                     },
                     "variant": {"enum": ["filled", "outlined"], "default": "filled"},
-                }
+                },
+                "x-names": {"count": {"type": "number", "doc": "The count."}},
             },
         },
     ],
+    "x-globals": {
+        "density": {"type": "string", "doc": "The density."},
+        "format_number": {"type": "function", "signature": "format_number(v, n)", "doc": "Round."},
+    },
 }
 
 SHELL = schema.from_data(SHELL_EXPORT)
@@ -289,6 +296,69 @@ def test_hover_on_a_theme_token_gives_its_default_and_doc():
     found = hover(text % "su|rface", SHELL)
     assert found.markdown == '**$color.surface** (color, default "#12171D")\n\nThe ground.'
     assert hover(text % "no|ne", SHELL) is None
+
+
+def fake_tess_el(monkeypatch, complete=None):
+    """A `tess_el` whose completions are recorded in `calls` and answer `complete`."""
+    calls = []
+    module = types.ModuleType("tess_el")
+
+    def completions(text, names=()):
+        calls.append((text, dict(names) if isinstance(names, dict) else list(names)))
+        if complete is not None:
+            return complete(text, names)
+        return [types.SimpleNamespace(label="format_number", kind="function", detail="fn", doc="D")]
+
+    module.completions = completions
+    module.analyze = lambda text: types.SimpleNamespace(diagnostics=())
+    monkeypatch.setitem(sys.modules, "tess_el", module)
+    monkeypatch.setattr(service, "_tel_module", False)
+    return calls
+
+
+def test_a_slot_is_completed_by_tess_el_with_the_names_it_can_read(monkeypatch):
+    calls = fake_tess_el(monkeypatch)
+    found = complete(HEAD + "Button {\n  Label: <| co| |>\n}\n", UI)
+    assert [(i.label, i.kind, i.detail, i.documentation) for i in found] == [
+        ("format_number", "value", "fn", "D")
+    ]
+    text, names = calls[0]
+    assert text == " co"  # the expression up to the cursor
+    assert names["count"] == {"type": "number", "doc": "The count."}  # a name of the view
+    assert names["density"] == {"type": "string", "doc": "The density."}  # a global name
+    assert names["format_number"]["doc"] == "`format_number(v, n)`\n\nRound."  # signature first
+
+
+def test_the_variables_of_the_enclosing_for_blocks_are_names_inside_their_body_only(monkeypatch):
+    calls = fake_tess_el(monkeypatch)
+    body = (
+        "Container {\n  Children {\n    For i, x In <| xs |> Key <| i |> {\n"
+        "      Button { Label: <| | |> }\n    }\n  }\n}\n"
+    )
+    complete(HEAD + body.replace("<| xs", "<| x|s"), UI)  # in the head: not yet visible
+    complete(HEAD + body, UI)  # in the body: visible
+    assert "i" not in calls[0][1] and "x" not in calls[0][1]
+    assert {"i", "x"} <= set(calls[1][1])
+    assert calls[1][1]["x"]["type"] == "loop variable"
+
+
+def test_the_empty_slot_just_opened_is_completed_too(monkeypatch):
+    calls = fake_tess_el(monkeypatch)
+    text = HEAD + "Button { Label: <||> }\n"  # the editor closes the pair: the cursor is between
+    completion.completions(text, 4, text.split("\n")[4].index("<|") + 2, UI)
+    assert calls[0][0] == ""
+
+
+def test_without_tess_el_or_when_it_fails_a_slot_gets_nothing(monkeypatch):
+    monkeypatch.setitem(sys.modules, "tess_el", None)
+    monkeypatch.setattr(service, "_tel_module", False)
+    assert complete(HEAD + "Button { Label: <| co| |> }\n", UI) == []
+
+    def boom(text, names):
+        raise RuntimeError("no")
+
+    fake_tess_el(monkeypatch, boom)
+    assert complete(HEAD + "Button { Label: <| co| |> }\n", UI) == []
 
 
 # ---- hover

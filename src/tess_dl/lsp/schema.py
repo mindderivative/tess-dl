@@ -43,6 +43,7 @@ class BlockInfo:
     keys: Mapping[str, KeyInfo] = field(default_factory=dict)
     children: tuple[str, ...] = ()
     sub: Mapping[str, BlockInfo] = field(default_factory=dict)
+    names: Mapping[str, KeyInfo] = field(default_factory=dict)  # what a slot inside may read
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +55,7 @@ class Schema:
     blocks: Mapping[str, BlockInfo]
     roots: tuple[str, ...] = ()
     tokens: Mapping[str, KeyInfo] = field(default_factory=dict)  # `$color.surface` -> its info
+    global_names: Mapping[str, KeyInfo] = field(default_factory=dict)  # readable in any slot
 
     def resolve(self, path: list[str]) -> BlockInfo | None:
         """The block at `path` (the heads from the file's root block inward), or `None` when the
@@ -140,6 +142,25 @@ def _shell_tokens(data: Mapping[str, Any]) -> dict[str, KeyInfo]:
     return found
 
 
+def _names(table: Any) -> dict[str, KeyInfo]:
+    """The names a slot may read, from `{name: {type, doc, signature?}}` (the exports' `values`,
+    `x-names` and `x-globals`); a function's signature leads its documentation."""
+    found: dict[str, KeyInfo] = {}
+    if isinstance(table, Mapping):
+        for name, info in table.items():
+            if isinstance(info, Mapping):
+                kind = info.get("type") or info.get("kind") or ""
+                doc = str(info.get("doc") or "")
+                signature = info.get("signature")
+                if isinstance(signature, str) and signature:
+                    doc = f"`{signature}`" + (f"\n\n{doc}" if doc else "")
+                default = info.get("default")
+                found[str(name)] = KeyInfo(
+                    str(name), str(kind), default=None if default is None else str(default), doc=doc
+                )
+    return found
+
+
 def from_shell_export(data: Mapping[str, Any]) -> Schema:
     """The schema of the shell's files from its export (`schema_version` 1.x)."""
     enums = data.get("enums") or {}
@@ -178,7 +199,9 @@ def from_shell_export(data: Mapping[str, Any]) -> Schema:
             p: _shell_key(p, {**info, "choices": info.get("choices")})
             for p, info in (module.get("params") or {}).items()
         }
-        blocks.setdefault(name, BlockInfo(name, str(module.get("doc") or ""), params))
+        names = {f"params.{p}": replace(k, name=f"params.{p}") for p, k in params.items()}
+        names.update(_names(module.get("values")))
+        blocks.setdefault(name, BlockInfo(name, str(module.get("doc") or ""), params, names=names))
     return Schema("shell", blocks, tuple(data.get("roots") or ()), _shell_tokens(data))
 
 
@@ -261,10 +284,11 @@ def from_ui_widget_schema(data: Mapping[str, Any]) -> Schema:
         if "const" not in condition:
             continue
         name = str(condition["const"])
-        blocks[name] = _ui_block(
-            name, branch.get("then", {}).get("properties", {}), definitions, widgets
-        )
-    return Schema("ui-widget", blocks, widgets)
+        block = _ui_block(name, branch.get("then", {}).get("properties", {}), definitions, widgets)
+        # tess-ui writes `x-names` inside the branch's `then`; it is also read on the branch itself
+        table = branch.get("then", {}).get("x-names") or branch.get("x-names")
+        blocks[name] = replace(block, names=_names(table))
+    return Schema("ui-widget", blocks, widgets, global_names=_names(data.get("x-globals")))
 
 
 # ---- reading a file

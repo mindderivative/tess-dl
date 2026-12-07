@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from .. import Token, TokenKind
 from .schema import BlockInfo, KeyInfo, Schema
-from .service import Position, Range, _lines, _utf16, tokens_of
+from .service import Position, Range, _lines, _tel, _utf16, slot_before_cursor, tokens_of
 
 # Kinds of an item, for the editor's icon.
 KEY = "key"
@@ -83,7 +83,8 @@ def _context(text: str, line: int, character: int) -> _Context:
         if token.line > ln or (token.line == ln and token.start_col - 1 >= col):
             break
         inside = token.line == ln and token.start_col - 1 < col <= token.end_col - 1
-        if inside and not (token.kind == TokenKind.PUNCTUATION and col == token.end_col - 1):
+        closing = token.kind in (TokenKind.PUNCTUATION, TokenKind.SLOT_DELIMITER)
+        if inside and not (closing and col == token.end_col - 1):
             current = token
             break
         if token.kind == TokenKind.BLOCK_NAME:
@@ -118,6 +119,66 @@ def _context(text: str, line: int, character: int) -> _Context:
     return _Context("entry", path, None, prefix, current, present)
 
 
+def _loop_variables(text: str, line: int, character: int) -> list[str]:
+    """The variables of the `For` blocks the cursor is inside (`For i, x In ...`)."""
+    at = _column(_lines(text), line, character)
+    if at is None:
+        return []
+    ln, col = at
+    scopes: list[list[str]] = []
+    pending: list[str] | None = None
+    naming = False
+    for token in tokens_of(text):
+        if token.line > ln or (token.line == ln and token.start_col - 1 >= col):
+            break
+        if token.kind == TokenKind.KEYWORD and token.text == "For":
+            pending, naming = [], True
+        elif token.kind == TokenKind.KEYWORD and token.text == "In":
+            naming = False
+        elif token.kind == TokenKind.IDENTIFIER and naming and pending is not None:
+            pending.append(token.text)
+        elif token.kind == TokenKind.PUNCTUATION and token.text == "{":
+            scopes.append(pending or [])
+            pending, naming = None, False
+        elif token.kind == TokenKind.PUNCTUATION and token.text == "}" and scopes:
+            scopes.pop()
+    return [name for scope in scopes for name in scope]
+
+
+def _slot_items(
+    text: str, line: int, character: int, context: _Context, schema: Schema
+) -> list[Completion]:
+    """What can be written inside a `<| |>` slot: tess_el completes the expression (built-ins,
+    methods after a dot) and is told the names the slot can read: the schema's global names, the
+    names of the blocks the cursor is inside, and the variables of the enclosing `For` blocks."""
+    tel = _tel()
+    if tel is None:
+        return []
+    expression = slot_before_cursor(text, line, character)
+    names: dict[str, KeyInfo] = dict(schema.global_names)
+    for depth in range(1, len(context.path) + 1):
+        block = schema.resolve(context.path[:depth])
+        if block is not None:
+            names.update(block.names)
+    for variable in _loop_variables(text, line, character):
+        names[variable] = KeyInfo(variable, "loop variable")
+    known = {name: {"type": info.kind, "doc": info.doc} for name, info in names.items()}
+    try:
+        found = list(tel.completions("" if expression is None else expression, known))
+    except Exception:  # an expression completer must not take the request down
+        return []
+    return [
+        Completion(
+            item.label,
+            VALUE,
+            item.label,
+            str(getattr(item, "detail", "") or ""),
+            str(getattr(item, "doc", "") or ""),
+        )
+        for item in found
+    ]
+
+
 def _block(schema: Schema, path: list[str]) -> BlockInfo | None:
     return schema.resolve(path) if path else None
 
@@ -139,7 +200,9 @@ def completions(text: str, line: int, character: int, schema: Schema) -> list[Co
     file's root blocks at the top), or the choices of the key whose value is being written. Keys
     the block already has are left out."""
     context = _context(text, line, character)
-    if context.place in ("none", "slot"):
+    if context.place == "slot":
+        return _slot_items(text, line, character, context, schema)
+    if context.place == "none":
         return []
     block = _block(schema, context.path)
     if context.place == "value":
