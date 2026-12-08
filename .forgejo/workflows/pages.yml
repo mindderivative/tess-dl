@@ -1,0 +1,64 @@
+name: Pages
+# Publishes the MkDocs site to the local git-pages server: the main branch at
+# http://phil.pages.home.arpa/tess-dl/ and each pull request as a preview (expires in 7 days) at
+# http://phil.preview.pages.home.arpa/tess-dl@<PR number>/. Its own file: a broken ci.yml must not
+# block it. The GitHub Pages deploy (.github/workflows/docs.yml) is not touched.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_PYTHON_PREFERENCE: managed
+  NO_MKDOCS_2_WARNING: "1"
+defaults:
+  run:
+    shell: bash -eo pipefail {0}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install uv
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Build the site for a base path of its own
+        env:
+          SITE_URL: ${{ forgejo.event_name == 'pull_request' && format('http://phil.preview.pages.home.arpa/{0}@{1}/', forgejo.event.repository.name, forgejo.event.number) || format('http://phil.pages.home.arpa/{0}/', forgejo.event.repository.name) }}
+        run: |
+          uv run --python 3.14 --only-group docs mkdocs build --strict -f mkdocs-pages.yml -d _site
+          # Pages, assets and the canonical link must resolve on this server; prose that names the
+          # public site (docs/versioning.md) is text, not a link of the site itself.
+          if grep -rlE 'fonts\.(googleapis|gstatic)\.com' _site; then
+            echo "the site loads fonts from the internet" >&2
+            exit 1
+          fi
+          if grep -rlE '<(link|script|img)[^>]*mindderivative\.github\.io' _site; then
+            echo "the site loads something from the GitHub Pages host" >&2
+            exit 1
+          fi
+      - name: Get git-pages-cli (pinned release)
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o "$HOME/.local/bin/git-pages-cli" https://codeberg.org/git-pages/git-pages-cli/releases/download/v1.13.2/git-pages-cli.linux-amd64
+          echo "549b131635da3eb10c1779ffbfb2a6c473d7b4c0309a424a696bc3136fb220f3  $HOME/.local/bin/git-pages-cli" | sha256sum -c -
+          chmod +x "$HOME/.local/bin/git-pages-cli"
+      - name: Publish the main branch
+        if: ${{ forgejo.event_name == 'push' }}
+        env:
+          GIT_PAGES_TOKEN: ${{ forgejo.token }}
+        run: git-pages-cli http://phil.pages.home.arpa/${{ forgejo.event.repository.name }}/ --upload-dir _site --strict --comment ${{ forgejo.sha }}
+      - name: Publish a pull request preview (expires)
+        if: ${{ forgejo.event_name == 'pull_request' }}
+        env:
+          GIT_PAGES_TOKEN: ${{ forgejo.token }}
+        run: git-pages-cli http://phil.preview.pages.home.arpa/${{ forgejo.event.repository.name }}@${{ forgejo.event.number }}/ --upload-dir _site --strict --expires 7 --comment ${{ forgejo.sha }}

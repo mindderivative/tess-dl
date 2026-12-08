@@ -1,0 +1,7 @@
+# The MkDocs config for the local git-pages site (.forgejo/workflows/pages.yml): the same site as
+# mkdocs.yml, with the site URL of the server instead of GitHub Pages. The workflow sets SITE_URL
+# for a pull request preview, which is served under another path.
+INHERIT: mkdocs.yml
+site_url: !ENV [SITE_URL, "http://phil.pages.home.arpa/tess-dl/"]
+theme:
+  font: false  # no Google Fonts from a copy that is read on the LAN
