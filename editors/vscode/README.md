@@ -41,12 +41,27 @@ The extension starts `python -m tess_dl.lsp` (the `tesserae-dl[lsp]` Python pack
 (the same errors and wording as `tess_dl.parse`), an outline, folding and formatting. It uses the
 interpreter in the setting `tdl.languageServer.pythonPath`, else the Python extension's
 `python.defaultInterpreterPath`, else `python3`. If that interpreter lacks the package the extension
-says so once and highlighting still works. Command: `TDL: Restart the Language Server`.
+says so once and highlighting still works. Commands: `TDL: Restart the Language Server` and
+`TDL: Show Language Server Status`.
+
+### Is it running?
+
+The status bar shows `TDL` with a check (running), a spinner (starting), a crossed circle (off: the
+setting `tdl.languageServer.enable` is false) or an error mark (the package is missing or the server
+did not start). Click it, or run `TDL: Show Language Server Status`: the output channel `TDL Language
+Server` then lists the interpreter, the versions of `tesserae-dl`, `pygls` and `tesserae-el`, the
+active file, the schema file that applies to it (and what it reads) and why completion is empty when
+it is. The same report is written when the server starts. Without `tesserae-el` the slots `<| |>`
+are neither checked nor completed.
+
+If completion shows only words from the file, the server is off or no schema applies: VS Code's own
+word suggestions are not from TDL.
 
 ### Completion and hover
 
 They come from a schema export of the program that reads the file (TDL itself knows no key). A view
 `*_View.tdl` uses `.tesserae/tess-ui-widget-schema.json` in the workspace folder (write it with
-`tesserae schema --project`). Anything else needs the setting `tdl.schemas`, for example
+`tesserae schema --project` once in the folder; the status command names the file it looks for and
+says when it is missing). Anything else needs the setting `tdl.schemas`, for example
 `{"Shell_*.tdl": "shell-schema.json"}` with the file written by `tesserae-shell schema --out
 shell-schema.json`. Without a schema nothing is completed.

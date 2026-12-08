@@ -66,3 +66,28 @@ class Schemas:
             return None
         self._cache[target] = (stamp, loaded)
         return loaded
+
+    def report(self, file: str | Path | None) -> dict[str, object]:
+        """Why `file` is or is not completed, for the editor's status command: the schema file that
+        applies (or what to do to get one), whether it can be read, and what it is."""
+        if file is None:
+            return {"schema": None, "why": "no file is open"}
+        target = self.target(file)
+        if target is None:
+            if Path(file).name.endswith("_View.tdl"):
+                how = f"{VIEW_SCHEMA.as_posix()} is missing: run `tesserae schema --project`"
+            else:
+                how = f"no schema: add a `tdl.schemas` entry for {Path(file).name}"
+            return {"schema": None, "why": how}
+        loaded = self.for_file(file)
+        if loaded is None:
+            problem = self.errors[-1] if self.errors else f"{target} does not exist"
+            return {"schema": str(target), "why": f"the schema cannot be read: {problem}"}
+        return {
+            "schema": str(target),
+            "why": "",
+            "name": loaded.name,
+            "blocks": len(loaded.blocks),
+            "tokens": len(loaded.tokens),
+            "global_names": len(loaded.global_names),
+        }

@@ -15,6 +15,10 @@
       {
         "command": "tdl.restartLanguageServer",
         "title": "TDL: Restart the Language Server"
+      },
+      {
+        "command": "tdl.showStatus",
+        "title": "TDL: Show Language Server Status"
       }
     ],
     "configuration": {
@@ -23,7 +27,7 @@
         "tdl.languageServer.enable": {
           "type": "boolean",
           "default": true,
-          "description": "Start the TDL language server (needs the tesserae-dl[lsp] Python package)."
+          "description": "Start the TDL language server (needs the tesserae-dl[lsp] Python package). The status bar item TDL shows whether it runs."
         },
         "tdl.languageServer.pythonPath": {
           "type": "string",

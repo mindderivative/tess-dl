@@ -21,6 +21,7 @@ here (`docs/versioning.md`).
 - Added the `Dev publish` workflow (dev versions of the package on the current minor line to the Forgejo registry).
 - Added `tess_dl.lsp.service`, the language service behind the VS Code language server and the Tesserae editors: `diagnostics`, `document_symbols`, `folding_ranges`, `format_edits` and `slot_before_cursor`, on text, with LSP positions (UTF-16), no LSP library imported, never raising. When `tess_el` is installed its mistakes inside slots are reported too.
 - Hover inside `<| |>` slots, through `tess_el.hover` when it provides one, with the same names as slot completion.
+- The VS Code extension says what the language server is doing: a status bar item (on, starting, off by `tdl.languageServer.enable`, error), the output channel `TDL Language Server` with the interpreter, package versions and schema at start, and the command `TDL: Show Language Server Status`. For it, `python -m tess_dl.lsp --status [--root D] [--schema G=F] [--file F]` prints the versions and the schema that applies to the file as JSON, and works without pygls.
 
 ## 0.2.1
 
