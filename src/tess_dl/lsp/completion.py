@@ -243,7 +243,8 @@ def completions(text: str, line: int, character: int, schema: Schema) -> list[Co
         key = block.keys.get(context.key or "") if block is not None else None
         if key is None:
             return []
-        choices = key.choices or (("true", "false") if key.kind == "bool" else ())
+        is_bool = key.kind == "bool" or "boolean" in key.kind.split("|")  # the shell's, tess-ui's
+        choices = key.choices or (("true", "false") if is_bool else ())
         values = [
             Completion(choice, VALUE, choice, key.name, key.doc)
             for choice in choices

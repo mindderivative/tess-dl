@@ -105,6 +105,7 @@ UI_SCHEMA = {
             "properties": {
                 "corner_radius": {"type": "number", "description": "How round the corners are."},
                 "flex_direction": {"enum": ["vertical", "horizontal"]},
+                "wrap": {"type": "boolean"},
             },
         }
     },
@@ -282,6 +283,11 @@ def test_the_choices_of_a_key_are_offered_after_its_colon():
         "false",
     ]
     assert complete(HEAD + "Shell { Monitor { Bar { Name: | } } }\n", SHELL) == []
+
+
+def test_a_boolean_key_of_a_tess_ui_schema_offers_true_and_false():
+    text = HEAD + "Container {\n  Style {\n    Wrap: |\n  }\n}\n"
+    assert labels(complete(text, UI)) == ["true", "false"]
 
 
 def test_an_if_or_for_body_offers_what_its_block_takes():
