@@ -11,14 +11,77 @@ let output;
 let bar;
 let state = { kind: "starting", why: "" }; // kind: starting, on, off, error
 let python = "";
+let noSchema = false; // the active view has no schema file
+let told = false; // the "no schema" message is shown once per session
+const SCHEMA_COMMAND = "tesserae schema --project";
 
 /** Shows the server's state in the status bar and keeps it for the status command. */
 function setState(kind, why = "") {
   state = { kind, why };
-  const text = { starting: "$(sync~spin) TDL", on: "$(check) TDL", off: "$(circle-slash) TDL", error: "$(error) TDL" }[kind];
-  bar.text = text;
-  bar.tooltip = `TDL language server: ${kind}${why ? ` (${why})` : ""}. Click for details.`;
+  renderBar();
+}
+
+function renderBar() {
+  const { kind, why } = state;
+  const icons = { starting: "$(sync~spin)", on: "$(check)", off: "$(circle-slash)", error: "$(error)" };
+  const warn = kind === "on" && noSchema;
+  bar.text = warn ? "$(warning) TDL: no schema" : `${icons[kind]} TDL`;
+  bar.tooltip =
+    `TDL language server: ${kind}${why ? ` (${why})` : ""}.` +
+    (warn ? ` No schema for this view: run \`${SCHEMA_COMMAND}\` in the project folder.` : "") +
+    " Click for details.";
   bar.show();
+}
+
+/** When a view `*_View.tdl` is active and no schema applies, says so (status bar always; a message
+ *  once per session, with the command to copy and a button that runs it on click). */
+async function checkSchema(editor) {
+  const doc = editor && editor.document;
+  const isView = doc && doc.languageId === "tdl" && doc.uri.scheme === "file" && doc.uri.fsPath.endsWith("_View.tdl");
+  let missing = false;
+  if (isView && state.kind === "on") {
+    const report = await statusReport(editor);
+    missing = !!report && !report.schema;
+  }
+  noSchema = missing;
+  renderBar();
+  if (!missing || told) return;
+  told = true;
+  const choice = await vscode.window.showInformationMessage(
+    `No Tesserae schema for this project, so views get no completion: run \`${SCHEMA_COMMAND}\` in the project folder (again after upgrading tesserae-ui).`,
+    "Generate schema",
+    "Copy command",
+  );
+  if (choice === "Copy command") await vscode.env.clipboard.writeText(SCHEMA_COMMAND);
+  else if (choice === "Generate schema") await generateSchema();
+}
+
+/** Runs `tesserae schema --project` with the configured interpreter in the first workspace folder.
+ *  Only ever on the user's click (the button or the command). */
+function generateSchema() {
+  const folder = (vscode.workspace.workspaceFolders || [])[0];
+  if (!folder) {
+    vscode.window.showWarningMessage("TDL: open the project folder first.");
+    return Promise.resolve();
+  }
+  const interpreter = pythonPath();
+  return new Promise((resolve) => {
+    cp.execFile(interpreter, ["-m", "tess_ui", "schema", "--project"], { cwd: folder.uri.fsPath, timeout: 60000 }, async (error, out, err) => {
+      output.appendLine(`${interpreter} -m tess_ui schema --project (in ${folder.uri.fsPath})`);
+      if (out) output.appendLine(String(out).trim());
+      if (error) {
+        const why = String(err || error.message).trim();
+        output.appendLine(why);
+        vscode.window.showWarningMessage(
+          `TDL: \`${SCHEMA_COMMAND}\` failed in ${interpreter} (is tesserae-ui installed there?). See the output channel TDL Language Server.`,
+        );
+      } else {
+        vscode.window.showInformationMessage("TDL: the project schema was written to .tesserae/tess-ui-widget-schema.json.");
+        await checkSchema(vscode.window.activeTextEditor);
+      }
+      resolve();
+    });
+  });
 }
 
 /** The interpreter to run the server with: the `tdl` setting, else the Python extension's default
@@ -91,6 +154,7 @@ async function start() {
     await client.start();
     output.appendLine("The language server started.");
     setState("on");
+    await checkSchema(vscode.window.activeTextEditor);
   } catch (error) {
     output.appendLine(`The language server did not start: ${error}`);
     setState("error", String(error));
@@ -169,6 +233,8 @@ async function activate(context) {
     output,
     bar,
     vscode.commands.registerCommand("tdl.showStatus", showStatus),
+    vscode.commands.registerCommand("tdl.generateSchema", generateSchema),
+    vscode.window.onDidChangeActiveTextEditor(checkSchema),
     vscode.commands.registerCommand("tdl.restartLanguageServer", async () => {
       await stop();
       await start();

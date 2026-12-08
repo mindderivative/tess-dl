@@ -54,6 +54,12 @@ active file, the schema file that applies to it (and what it reads) and why comp
 it is. The same report is written when the server starts. Without `tesserae-el` the slots `<| |>`
 are neither checked nor completed.
 
+A view `*_View.tdl` needs the project schema first: run `tesserae schema --project` once in the
+project folder (again after upgrading tesserae-ui). When a view is open and the file is missing, the
+status bar reads `TDL: no schema` and a message says so once, with `Copy command` and `Generate
+schema` buttons. The button and the command `TDL: Generate Project Schema` run `python -m tess_ui
+schema --project` with the configured interpreter in the workspace folder, only when you click.
+
 If completion shows only words from the file, the server is off or no schema applies: VS Code's own
 word suggestions are not from TDL.
 

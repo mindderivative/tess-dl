@@ -19,6 +19,10 @@
       {
         "command": "tdl.showStatus",
         "title": "TDL: Show Language Server Status"
+      },
+      {
+        "command": "tdl.generateSchema",
+        "title": "TDL: Generate Project Schema"
       }
     ],
     "configuration": {
