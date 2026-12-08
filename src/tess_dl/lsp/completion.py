@@ -145,6 +145,47 @@ def _loop_variables(text: str, line: int, character: int) -> list[str]:
     return [name for scope in scopes for name in scope]
 
 
+def _slot_names(
+    text: str, line: int, character: int, context: _Context, schema: Schema
+) -> dict[str, dict[str, str]]:
+    """The names a slot at the cursor can read, as `{name: {type, doc}}`: the schema's global
+    names, the names of the blocks the cursor is inside and the enclosing `For` variables."""
+    names: dict[str, KeyInfo] = dict(schema.global_names)
+    for depth in range(1, len(context.path) + 1):
+        block = schema.resolve(context.path[:depth])
+        if block is not None:
+            names.update(block.names)
+    for variable in _loop_variables(text, line, character):
+        names[variable] = KeyInfo(variable, "loop variable")
+    return {name: {"type": info.kind, "doc": info.doc} for name, info in names.items()}
+
+
+def _slot_hover(
+    text: str, line: int, character: int, context: _Context, schema: Schema
+) -> Hover | None:
+    """The documentation of the name or function under the cursor in a slot, from `tess_el`."""
+    token = context.token
+    tel = _tel()
+    at = _column(_lines(text), line, character)
+    if tel is None or token is None or token.kind != TokenKind.SLOT_TEXT or at is None:
+        return None
+    row = _lines(text)[token.line - 1]
+    base = token.start_col - 1
+    names = _slot_names(text, line, character, context, schema)
+    try:
+        found = tel.hover(token.text, at[1] - base, names)
+        if found is None:
+            return None
+        start = base + min(max(int(found.start), 0), len(token.text))
+        end = base + min(max(int(found.end), int(found.start)), len(token.text))
+        span = Range(
+            Position(token.line - 1, _utf16(row, start)), Position(token.line - 1, _utf16(row, end))
+        )
+        return Hover(str(found.text), span)
+    except Exception:  # an expression checker must not take the request down
+        return None
+
+
 def _slot_items(
     text: str, line: int, character: int, context: _Context, schema: Schema
 ) -> list[Completion]:
@@ -155,14 +196,7 @@ def _slot_items(
     if tel is None:
         return []
     expression = slot_before_cursor(text, line, character)
-    names: dict[str, KeyInfo] = dict(schema.global_names)
-    for depth in range(1, len(context.path) + 1):
-        block = schema.resolve(context.path[:depth])
-        if block is not None:
-            names.update(block.names)
-    for variable in _loop_variables(text, line, character):
-        names[variable] = KeyInfo(variable, "loop variable")
-    known = {name: {"type": info.kind, "doc": info.doc} for name, info in names.items()}
+    known = _slot_names(text, line, character, context, schema)
     try:
         found = list(tel.completions("" if expression is None else expression, known))
     except Exception:  # an expression completer must not take the request down
@@ -244,6 +278,8 @@ def _block_item(block: BlockInfo) -> Completion:
 def hover(text: str, line: int, character: int, schema: Schema) -> Hover | None:
     """The documentation of the key or block name under the cursor, or `None`."""
     context = _context(text, line, character)
+    if context.place == "slot":
+        return _slot_hover(text, line, character, context, schema)
     token = context.token
     if token is None or token.kind not in _HOVERABLE:
         return None

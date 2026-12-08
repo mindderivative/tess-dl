@@ -20,6 +20,7 @@ here (`docs/versioning.md`).
 - Added a VS Code extension under `editors/vscode/`: syntax highlighting for `.tdl` files from a generated TextMate grammar that is tested against `tess_dl.tokenize` (the `.vsix` is built in CI and published only as a dev package to the Forgejo registry). `tokenize` now allows a `,` inside a list that is an argument of a call (`f([1, 2])` was wrongly an `error` token).
 - Added the `Dev publish` workflow (dev versions of the package on the current minor line to the Forgejo registry).
 - Added `tess_dl.lsp.service`, the language service behind the VS Code language server and the Tesserae editors: `diagnostics`, `document_symbols`, `folding_ranges`, `format_edits` and `slot_before_cursor`, on text, with LSP positions (UTF-16), no LSP library imported, never raising. When `tess_el` is installed its mistakes inside slots are reported too.
+- Hover inside `<| |>` slots, through `tess_el.hover` when it provides one, with the same names as slot completion.
 
 ## 0.2.1
 

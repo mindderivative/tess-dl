@@ -389,6 +389,29 @@ def test_without_tess_el_or_when_it_fails_a_slot_gets_nothing(monkeypatch):
     assert complete(HEAD + "Button { Label: <| co| |> }\n", UI) == []
 
 
+def test_hover_in_a_slot_asks_tess_el_with_the_names_and_maps_its_range(monkeypatch):
+    calls = []
+    module = types.ModuleType("tess_el")
+
+    def hover(text, offset, names=()):
+        calls.append((text, offset, dict(names)))
+        return types.SimpleNamespace(start=1, end=6, text="**title**")
+
+    module.hover = hover
+    module.analyze = lambda text: types.SimpleNamespace(diagnostics=())
+    monkeypatch.setitem(sys.modules, "tess_el", module)
+    monkeypatch.setattr(service, "_tel_module", False)
+    head = HEAD + "Button {\n  Label: <| title |>\n}\n"
+    line = head.count("\n", 0, head.index("Label"))
+    col = head.splitlines()[line].index("title") + 2
+    found = completion.hover(head, line, col, UI)
+    assert found is not None
+    assert found.markdown == "**title**"
+    base = head.splitlines()[line].index("<|") + 2
+    assert (found.range.start.character, found.range.end.character) == (base + 1, base + 6)
+    assert calls and calls[0][0] == " title " and calls[0][1] == col - base
+
+
 # ---- hover
 
 
