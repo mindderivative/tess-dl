@@ -9,13 +9,13 @@ import argparse
 from pathlib import Path
 
 from .. import __version__
-from . import completion, discovery, service
+from . import completion, discovery, project, service
 from .schema import Schema
 
 try:
     from lsprotocol import types
     from pygls.lsp.server import LanguageServer
-    from pygls.uris import to_fs_path
+    from pygls.uris import from_fs_path, to_fs_path
 except ImportError as error:  # the extra is not installed
     raise ImportError(
         'The TDL language server needs pygls: pip install "tesserae-dl[lsp]"'
@@ -27,6 +27,7 @@ server = LanguageServer(
     text_document_sync_kind=types.TextDocumentSyncKind.Full,
 )
 schemas = discovery.Schemas()  # which schema completes which file; set from the command line
+views = project.Project()  # the views of the project folder (`--root`), for the calls between them
 
 
 def _range(r: service.Range) -> types.Range:
@@ -68,8 +69,22 @@ def _text(uri: str) -> str:
     return server.workspace.get_text_document(uri).source
 
 
+def _known_widgets(uri: str) -> frozenset[str] | None:
+    """The node names the schema of a view file knows (its widgets, and `Slot`); `None` without a
+    schema, so that no name is called unknown when nothing says what is known."""
+    path = to_fs_path(uri)
+    found = _schema_for(uri) if path and project.stem(path) else None
+    return frozenset((*found.roots, "Slot")) if found is not None and found.roots else None
+
+
 def _publish(uri: str) -> None:
-    found = service.diagnostics(_text(uri))
+    text = _text(uri)
+    path = to_fs_path(uri)
+    found = service.diagnostics(text, path)
+    try:
+        found += views.diagnostics(path, text, _known_widgets(uri))
+    except Exception as error:  # a project of views must not stop the file's own diagnostics
+        _log_failure("project diagnostics", error)
     server.text_document_publish_diagnostics(
         types.PublishDiagnosticsParams(uri=uri, diagnostics=[_diagnostic(uri, d) for d in found])
     )
@@ -83,6 +98,14 @@ def did_open(ls: LanguageServer, params: types.DidOpenTextDocumentParams) -> Non
 @server.feature(types.TEXT_DOCUMENT_DID_CHANGE)
 def did_change(ls: LanguageServer, params: types.DidChangeTextDocumentParams) -> None:
     _publish(params.text_document.uri)
+
+
+@server.feature(types.TEXT_DOCUMENT_DID_SAVE)
+def did_save(ls: LanguageServer, params: types.DidSaveTextDocumentParams) -> None:
+    """A view that was saved changes what the other open views are told about calls to it."""
+    views.refresh()
+    for uri in list(ls.workspace.text_documents):
+        _publish(uri)
 
 
 @server.feature(types.TEXT_DOCUMENT_DID_CLOSE)
@@ -175,10 +198,20 @@ def completion_request(ls: LanguageServer, params: types.CompletionParams) -> ty
 @server.feature(types.TEXT_DOCUMENT_HOVER)
 def hover_request(ls: LanguageServer, params: types.HoverParams) -> types.Hover | None:
     uri = params.text_document.uri
+    position = params.position
+    try:
+        called = views.hover(_text(uri), position.line, position.character)
+    except Exception as error:  # the project's files must not stop a hover
+        _log_failure("view hover", error)
+        called = None
+    if called is not None:
+        return types.Hover(
+            contents=types.MarkupContent(kind=types.MarkupKind.Markdown, value=called[0]),
+            range=_range(called[1]),
+        )
     found = _schema_for(uri)
     if found is None:
         return None
-    position = params.position
     try:
         result = completion.hover(_text(uri), position.line, position.character, found)
     except Exception as error:  # a schema of an unexpected shape must not stop the server
@@ -192,6 +225,20 @@ def hover_request(ls: LanguageServer, params: types.HoverParams) -> types.Hover 
     )
 
 
+@server.feature(types.TEXT_DOCUMENT_DEFINITION)
+def definition(ls: LanguageServer, params: types.DefinitionParams) -> types.Location | None:
+    """From a node that calls a view of the project to that view's file."""
+    position = params.position
+    try:
+        found = views.definition(_text(params.text_document.uri), position.line, position.character)
+    except Exception as error:  # the project's files must not stop the request
+        _log_failure("definition", error)
+        return None
+    if found is None:
+        return None
+    return types.Location(uri=from_fs_path(str(found[0])), range=_range(found[1]))
+
+
 def main(argv: list[str] | None = None) -> None:
     """Runs the server on stdin and stdout. `--root DIR` is the project's folder and each
     `--schema GLOB=FILE` says which schema export completes the files that match."""
@@ -200,6 +247,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--schema", action="append", default=[], metavar="GLOB=FILE")
     args = parser.parse_args(argv)
     schemas.root = Path(args.root) if args.root else None
+    views.root = schemas.root
     for entry in args.schema:
         glob, _, name = entry.partition("=")
         if glob and name:

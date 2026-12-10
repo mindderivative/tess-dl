@@ -60,6 +60,24 @@ status bar reads `TDL: no schema` and a message says so once, with `Copy command
 schema` buttons. The button and the command `TDL: Generate Project Schema` run `python -m tess_ui
 schema --project` with the configured interpreter in the workspace folder, only when you click.
 
+### Views that call views
+
+In a project of views (the folder the server starts in, `*_View.tdl` anywhere under it, `Views/`
+first) a node `Stat { }` calls `Stat_View.tdl`. The server reads those files (it never runs them):
+
+- Go to Definition (F12, Ctrl+click) on the node's name opens the view's file; hovering shows its
+  file and params.
+- A view that includes itself, alone or through others, is an error on the call:
+  `view Main includes itself (Main -> Main)`, `view A includes itself (A -> B -> A)`.
+- A call that leaves out a param its view marks `Required: true` (or lists in `Params: [Title]`)
+  is an error: `Stat: 'label' is required`.
+- With a schema applied, a node that is neither a view of the project nor a widget of the schema
+  is a warning (`unknown view or widget 'Buton'`).
+- The other open views are checked again when a view is saved.
+
+When a view of the project or the installed tesserae-ui is newer than `.tesserae/tess-ui-widget-schema.json`,
+one message per session offers to run `tesserae schema --project` again (button `Generate schema`).
+
 If completion shows only words from the file, the server is off or no schema applies: VS Code's own
 word suggestions are not from TDL.
 

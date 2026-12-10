@@ -223,3 +223,40 @@ def test_a_file_with_no_schema_gets_no_completion_and_a_setting_maps_one(project
         assert [i["label"] for i in listed] == ["Variant"]
     finally:
         mapped.close()
+
+
+def test_views_know_each_other_over_the_wire(tmp_path):
+    views = tmp_path / "Views"
+    views.mkdir()
+    a, b = views / "A_View.tdl", views / "B_View.tdl"
+    a.write_text(HEAD + "Container {\n  Children {\n    B { }\n  }\n}\n")
+    b.write_text(HEAD + "Container { }\n")
+    c = start("--root", str(tmp_path))
+    try:
+        assert c.capabilities["definitionProvider"]
+        c.notify(
+            "textDocument/didOpen",
+            {
+                "textDocument": {
+                    "uri": uri_of(a),
+                    "languageId": "tdl",
+                    "version": 1,
+                    "text": a.read_text(),
+                }
+            },
+        )
+        first = c.wait(lambda m: m.get("method") == "textDocument/publishDiagnostics")
+        assert first["params"]["diagnostics"] == []
+        on_b = {"textDocument": {"uri": uri_of(a)}, "position": {"line": 6, "character": 5}}
+        found = c.request("textDocument/definition", on_b)
+        assert found["uri"] == uri_of(b)
+        shown = c.request("textDocument/hover", on_b)
+        assert "`Views/B_View.tdl`" in shown["contents"]["value"]
+        b.write_text(HEAD + "Container {\n  Children {\n    A { }\n  }\n}\n")  # B now calls A
+        c.notify("textDocument/didSave", {"textDocument": {"uri": uri_of(b)}})
+        again = c.wait(lambda m: m.get("method") == "textDocument/publishDiagnostics")
+        (cycle,) = again["params"]["diagnostics"]
+        assert cycle["message"] == "view A includes itself (A -> B -> A)"
+        assert cycle["range"]["start"] == {"line": 6, "character": 4}
+    finally:
+        c.close()

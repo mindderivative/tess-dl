@@ -25,6 +25,7 @@ here (`docs/versioning.md`).
 - The VS Code extension tells when a view `*_View.tdl` has no schema: the status bar reads `TDL: no schema`, a message once per session offers `Copy command` and `Generate schema`, and the command `TDL: Generate Project Schema` runs `tesserae schema --project` with the configured interpreter (only on click). README: run it first, and again after upgrading tesserae-ui.
 - Added the `Pages` workflow (Forgejo): the MkDocs site is published to the local git-pages server, `main` at `http://phil.pages.home.arpa/tess-dl/` and each pull request as an expiring preview, with `mkdocs-pages.yml` setting the site URL. The GitHub Pages deploy is unchanged.
 - Completion offers `true` and `false` after a boolean key of tess-ui's schema (`Resizable:`), as it already did for the shell's.
+- The language server knows the views of a project (`*_View.tdl` under `--root`, `Views/` first): go to definition and hover on a node that calls a view, an error for a view that includes itself (`view Main includes itself (Main -> Main)`, also through other views), an error for a required param a call leaves out (`Stat: 'label' is required`), and a warning for a node that is neither a view nor a widget of the schema. Saving a view checks the other open ones again. `python -m tess_dl.lsp --status` reports `stale` (`views`, `tesserae-ui`) when the schema file is older than a view or the installed tesserae-ui, and the VS Code extension then offers once per session to run `tesserae schema --project` again.
 
 ## 0.2.1
 

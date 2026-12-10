@@ -1,6 +1,7 @@
 """`python -m tess_dl.lsp --status`: the report the editor's status command shows."""
 
 import json
+import os
 import subprocess
 import sys
 
@@ -46,3 +47,20 @@ def test_the_versions_are_reported_and_the_command_prints_json(tmp_path):
 def test_status_never_raises_on_a_folder_less_run(file):
     args = ["--status"] + (["--file", file] if file else [])
     assert "versions" in status(args)
+
+
+def test_a_schema_older_than_a_view_is_reported_stale(tmp_path):
+    from test_lsp_completion import UI_SCHEMA
+
+    schema = tmp_path / ".tesserae" / "tess-ui-widget-schema.json"
+    schema.parent.mkdir()
+    schema.write_text(json.dumps(UI_SCHEMA))
+    (tmp_path / "Views").mkdir()
+    view = tmp_path / "Views" / "A_View.tdl"
+    view.write_text("---\nTDL: 0.2\nName: T\n---\nContainer { }\n")
+    os.utime(schema, (2_000_000_000, 2_000_000_000))  # written after the view and the install
+    args = ["--status", "--root", str(tmp_path), "--file", str(view)]
+    assert status(args)["stale"] == []
+    os.utime(view, (2_000_000_100, 2_000_000_100))
+    assert status(args)["stale"] == ["views"]
+    assert "stale" not in status(["--status", "--root", str(tmp_path), "--file", "x.tdl"])

@@ -13,6 +13,7 @@ let state = { kind: "starting", why: "" }; // kind: starting, on, off, error
 let python = "";
 let noSchema = false; // the active view has no schema file
 let told = false; // the "no schema" message is shown once per session
+let toldStale = false; // so is the "schema out of date" message
 const SCHEMA_COMMAND = "tesserae schema --project";
 
 /** Shows the server's state in the status bar and keeps it for the status command. */
@@ -39,12 +40,27 @@ async function checkSchema(editor) {
   const doc = editor && editor.document;
   const isView = doc && doc.languageId === "tdl" && doc.uri.scheme === "file" && doc.uri.fsPath.endsWith("_View.tdl");
   let missing = false;
+  let stale = [];
   if (isView && state.kind === "on") {
     const report = await statusReport(editor);
     missing = !!report && !report.schema;
+    stale = (report && report.stale) || [];
   }
   noSchema = missing;
   renderBar();
+  if (stale.length && !toldStale) {
+    toldStale = true;
+    const reason = stale.includes("views")
+      ? "a view of the project is newer than it, so a new view or param is not offered yet"
+      : "tesserae-ui was installed after it was written";
+    const pick = await vscode.window.showInformationMessage(
+      `The Tesserae project schema is out of date: ${reason}. Run \`${SCHEMA_COMMAND}\` again?`,
+      "Generate schema",
+      "Not now",
+    );
+    if (pick === "Generate schema") await generateSchema();
+    return;
+  }
   if (!missing || told) return;
   told = true;
   const choice = await vscode.window.showInformationMessage(
@@ -235,6 +251,9 @@ async function activate(context) {
     vscode.commands.registerCommand("tdl.showStatus", showStatus),
     vscode.commands.registerCommand("tdl.generateSchema", generateSchema),
     vscode.window.onDidChangeActiveTextEditor(checkSchema),
+    vscode.workspace.onDidSaveTextDocument((doc) => {
+      if (doc.languageId === "tdl") checkSchema(vscode.window.activeTextEditor);
+    }),
     vscode.commands.registerCommand("tdl.restartLanguageServer", async () => {
       await stop();
       await start();
