@@ -26,6 +26,7 @@ here (`docs/versioning.md`).
 - Added the `Pages` workflow (Forgejo): the MkDocs site is published to the local git-pages server, `main` at `http://phil.pages.home.arpa/tess-dl/` and each pull request as an expiring preview, with `mkdocs-pages.yml` setting the site URL. The GitHub Pages deploy is unchanged.
 - Completion offers `true` and `false` after a boolean key of tess-ui's schema (`Resizable:`), as it already did for the shell's.
 - The language server knows the views of a project (`*_View.tdl` under `--root`, `Views/` first): go to definition and hover on a node that calls a view, an error for a view that includes itself (`view Main includes itself (Main -> Main)`, also through other views), an error for a required param a call leaves out (`Stat: 'label' is required`), and a warning for a node that is neither a view nor a widget of the schema. Saving a view checks the other open ones again. `python -m tess_dl.lsp --status` reports `stale` (`views`, `tesserae-ui`) when the schema file is older than a view or the installed tesserae-ui, and the VS Code extension then offers once per session to run `tesserae schema --project` again.
+- Added the `Agent docs` workflow and `tools/check_agent_docs.py`: CI fails when `AGENTS.md` is over 150 lines or 2,000 tokens, names a path that does not exist, carries a private address or token, or `CLAUDE.md` is not the one-line `@AGENTS.md` import.
 
 ## 0.2.1
 
