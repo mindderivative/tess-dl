@@ -40,6 +40,16 @@ one-time setup, by the maintainer:
 
 A version cannot be uploaded to PyPI twice: a mistake means the next version number.
 
+## Dev builds
+
+A dev build puts the current `main` on the Forgejo package registry for testing before a release: the
+version is the next patch with `.devN` (`0.2.2.dev10`), N one higher than the last, since a published
+version cannot be replaced. Start the `Dev publish` workflow (the wheel) and the `VS Code extension`
+workflow (the `.vsix`) by hand on `main` (*Actions → Run workflow*, field `version`; or
+`workflow_dispatch` through the API), then install the result in a clean environment and check
+`tess_dl.__version__`. It is never a tag and never PyPI; the Orchestrator approves it. The install
+steps for the maintainer's workstation are on [Install from the local Forgejo](install-local.md).
+
 ## The documentation site
 
 `docs/` is published with MkDocs (Material theme) to <https://mindderivative.github.io/tess-dl/> by

@@ -16,6 +16,8 @@ tree that keeps everything in the file (comments, layout, positions), reports ev
 pip install tesserae-dl
 ```
 
+Builds from the maintainer's local Forgejo server: [Install from the local Forgejo](install-local.md).
+
 ```python
 import tess_dl
 
